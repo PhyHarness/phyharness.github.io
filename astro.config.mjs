@@ -66,7 +66,7 @@ function mdxFigureComponents() {
 // 自定义域名场景：site 改成 https://your-domain.tld，base 保持 '/'。
 // 仓库名子路径场景（user.github.io/repo）：site 保持 user.github.io，base 改成 '/repo/'。
 export default defineConfig({
-  site: 'https://fierceman26.github.io',
+  site: 'https://phyharness.github.io',
   base: '/',
   trailingSlash: 'ignore',
   // 中文是默认语言，URL 不带前缀。英文页面放在 src/pages/en/，公开路径为 /en/。
