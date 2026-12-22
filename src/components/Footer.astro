@@ -16,6 +16,16 @@ const year = new Date().getFullYear();
         <span>EST. {year}</span>
       </div>
       <nav class="site-footer__meta" aria-label={t.footerAria}>
+        <a href={localizePath('/labs/', locale)}>{locale === 'zh' ? '实验室' : 'Labs'}</a>
+        &nbsp;·&nbsp;
+        <a href={localizePath('/services/', locale)}>{locale === 'zh' ? '合作咨询' : 'Services'}</a>
+        &nbsp;·&nbsp;
+        <a href={localizePath('/tags/', locale)}>{locale === 'zh' ? '标签' : 'Tags'}</a>
+        &nbsp;·&nbsp;
+        <a href={SITE.githubRepo} target="_blank" rel="noopener noreferrer">GitHub</a>
+        &nbsp;·&nbsp;
+        <a href={SITE.xUrl} target="_blank" rel="noopener noreferrer">X</a>
+        &nbsp;·&nbsp;
         <a href={localizePath('/rss.xml', locale)}>RSS</a>
         &nbsp;·&nbsp;
         <a href={`mailto:${SITE.email}`}>{t.contact}</a>

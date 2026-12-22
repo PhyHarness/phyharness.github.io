@@ -119,6 +119,27 @@ const older = idx < all.length - 1 ? all[idx + 1] : null;
         )}
       </footer>
 
+      <aside class="post-cta" aria-label={locale === 'zh' ? '工程合作提示' : 'Engineering collaboration'}>
+        <div class="post-cta__text">
+          <div class="post-cta__kicker">
+            {locale === 'zh' ? '真实项目兜底 · PHYHARNESS' : 'REAL HARDWARE VERIFICATION · PHYHARNESS'}
+          </div>
+          <p class="post-cta__body">
+            {locale === 'zh'
+              ? '如果这篇文章里的物理难题正卡在你的真实板卡上，欢迎先用开源框架 PhyHarness 搭建基线，或直接预约 30 分钟投板前诊断。'
+              : 'Facing a similar physics bottleneck on a real board? Start with the open-source PhyHarness framework, or request a candid 30-minute pre-tapeout review.'}
+          </p>
+        </div>
+        <div class="post-cta__actions">
+          <a class="btn-primary" href={`${localizePath('/services/', locale)}#inquiry`}>
+            {locale === 'zh' ? '预约工程诊断 →' : 'Request Review →'}
+          </a>
+          <a class="btn-outline" href={SITE.githubRepo} target="_blank" rel="noopener noreferrer">
+            PhyHarness ↗
+          </a>
+        </div>
+      </aside>
+
       <Comments />
     </div>
   </article>

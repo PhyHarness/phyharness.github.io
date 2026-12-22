@@ -78,9 +78,12 @@ export function stripLocale(pathname: string): string {
 }
 
 function ensureSlash(path: string): string {
-  if (path === '/' || path === '') return '/';
-  if (/\.[a-z0-9]+$/i.test(path)) return path;
-  return path.endsWith('/') ? path : `${path}/`;
+  const hashIdx = path.indexOf('#');
+  const base = hashIdx >= 0 ? path.slice(0, hashIdx) : path;
+  const hash = hashIdx >= 0 ? path.slice(hashIdx) : '';
+  if (base === '/' || base === '') return `/${hash}`;
+  if (/\.[a-z0-9]+$/i.test(base)) return `${base}${hash}`;
+  return `${base.endsWith('/') ? base : `${base}/`}${hash}`;
 }
 
 /** path 必须是不带语言前缀的站内路径。 */

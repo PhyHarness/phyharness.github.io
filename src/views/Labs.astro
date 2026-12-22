@@ -1,0 +1,224 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import LabFrame from '~/components/LabFrame.astro';
+import { SITE } from '~/consts';
+import { localizePath, useLocale } from '~/i18n/routing';
+
+const locale = useLocale(Astro.currentLocale, Astro.url.pathname);
+const isZh = locale === 'zh';
+
+const title = isZh ? '交互物理实验室与工具' : 'Interactive Physics Labs';
+const description = isZh
+  ? '免费开源的浏览器端物理仿真交互实验室：224G PAM4 眼图、奈奎斯特准则、60 GHz 毫米波雷达场景、RF AI 架构对比与硅光器件交互工具。'
+  : 'Free, browser-based physics simulators and engineering intuition tools: 224G PAM4 eye lab, Nyquist ISI, 60 GHz radar scenarios, RF AI architecture, and silicon photonics calculators.';
+
+const htmlLabs = [
+  {
+    num: 'L01',
+    section: isZh ? 'HSD · 高速数字' : 'HSD · High-Speed Digital',
+    title: isZh ? '224 Gbps PAM4 时频域联合仿真实验室' : '224 Gbps PAM4 Joint Time–Frequency Lab',
+    summary: isZh
+      ? '拖动通道插损、带宽滚降与均衡参数，实时观察 56 GHz 奈奎斯特频率下的 PAM4 四电平眼图张开度与码间串扰。'
+      : 'Sweep channel loss, Nyquist roll-off, and equalization live to see how 56 GHz bandwidth governs 224G PAM4 eye opening and ISI.',
+    postHref: '/posts/why-224g-serdes-bandwidth-is-56ghz/',
+    previewSrc: null,
+  },
+  {
+    num: 'L02',
+    section: isZh ? 'HSD · 高速数字' : 'HSD · High-Speed Digital',
+    title: isZh ? '奈奎斯特第一准则交互仿真器' : 'Nyquist First Criterion Interactive Simulator',
+    summary: isZh
+      ? '直观演示滚降系数、脉冲拖尾过零点与定时抖动灵敏度，理解“为什么 224G SerDes 核心带宽锚定在 56 GHz”。'
+      : 'Explore raised-cosine roll-off, zero-crossing alignment, and timing jitter sensitivity behind the 56 GHz SerDes rule of thumb.',
+    postHref: '/posts/why-224g-serdes-bandwidth-is-56ghz/',
+    previewSrc: null,
+  },
+  {
+    num: 'L03',
+    section: isZh ? 'AI 硬件 · 毫米波雷达' : 'AI Hardware · mmWave Radar',
+    title: isZh ? '60 GHz 桌面毫米波健康雷达五大场景演示' : '60 GHz Desktop mmWave Radar Scenarios',
+    summary: isZh
+      ? '交互切换呼吸心率监测、离座检测、姿态感知等五大物理场景，查看相位微动、信噪比与雷达链路预算。'
+      : 'Step through five real edge-sensing scenarios — vital signs, presence, and micro-motion — with phase sensitivity and link margins.',
+    postHref: '/posts/desktop-mmwave-health-radar/',
+    previewSrc: '/lab/desktop-mmwave-health-radar/radar-scenarios-demo.html',
+    previewTitle: isZh ? '桌面毫米波健康雷达五大展望场景动态演示' : '60 GHz Desktop mmWave Health Radar Interactive Scenarios',
+    previewHeight: 620,
+  },
+  {
+    num: 'L04',
+    section: isZh ? 'AI 工程 · 射频架构' : 'AI Engineering · RF Systems',
+    title: isZh ? '高频射频设计 AI 架构对比演示' : 'AI-Assisted RF Design Architecture Visualizer',
+    summary: isZh
+      ? '可视化对比“纯对话提示词”与“物理约束分层契约 + 确定性求解器”在收敛率、幻觉拦截与成本上的结构性差异。'
+      : 'Compare free-form LLM prompting against physics-hardened solver orchestration across convergence rate, hallucination blocking, and cost.',
+    postHref: '/posts/llm-rf-design-cost-reduction-architecture/',
+    previewSrc: '/lab/llm-rf-design-cost-reduction-architecture/rf-arch-viz.html',
+    previewTitle: isZh ? '高频射频设计 AI 架构对比演示' : 'AI-Assisted RF Design Architecture Visualizer',
+    previewHeight: 560,
+  },
+];
+
+const siphWidgets = [
+  {
+    title: isZh ? '波导模式肖像 & 有效折射率窗口' : 'Waveguide Mode Portrait & n_eff Window',
+    tag: 'FDE · SOI',
+    desc: isZh ? '直观判断条形波导单模/多模边界与场强分布。' : 'Inspect TE/TM confinement and single-mode cutoffs in SOI strip waveguides.',
+    href: '/posts/why-a-waveguide-holds-light/',
+  },
+  {
+    title: isZh ? '硅光求解器选型器（FDE / EME / FDTD）' : 'Photonics Solver Selector (FDE / EME / FDTD)',
+    tag: 'Methodology',
+    desc: isZh ? '按器件几何尺度与色散特征，快速选出算得准又省算力的物理算法。' : 'Match waveguide geometry and dispersion to the right physics solver before burning compute.',
+    href: '/posts/siph-modeling-methods/',
+  },
+  {
+    title: isZh ? '微环谐振器通带与耦合间距探索器' : 'Micro-Ring Passband & Coupler Explorer',
+    tag: 'Ring · Q-Factor',
+    desc: isZh ? '观察临界耦合、过耦合与欠耦合下的消光比与自由光谱程变化。' : 'Sweep coupling gap and round-trip loss across under-, critical-, and over-coupled regimes.',
+    href: '/posts/siph-ring/',
+  },
+  {
+    title: isZh ? '弯曲波导半径与辐射损耗选型' : 'Waveguide Bend Radius & Radiation Loss',
+    tag: 'Bend Loss',
+    desc: isZh ? '在芯片面积与弯曲模式失配损耗之间找到安全半径拐点。' : 'Find the safe knee between compact routing footprint and bend radiation loss.',
+    href: '/posts/siph-bend-loss/',
+  },
+  {
+    title: isZh ? '定向耦合器耦合长度与偏振对比' : 'Directional Coupler Length & TE/TM Split',
+    tag: 'Coupler',
+    desc: isZh ? '对比偶模/奇模相位差，查看间隙制造公差对分光比的敏感度。' : 'Inspect even/odd supermode beat lengths and gap sensitivity.',
+    href: '/posts/siph-directional-coupler/',
+  },
+  {
+    title: isZh ? 'Y 分支 & CPO 共封装光学链路距离对比' : 'Y-Branch & Pluggable-to-CPO Reach Lab',
+    tag: 'MZI · CPO',
+    desc: isZh ? '理解光功率合束损耗以及从可插拔光模块走向 CPO 的物理驱动力。' : 'Explore splitter excess loss and the electrical-vs-optical reach wall driving CPO.',
+    href: '/posts/from-pluggable-to-cpo/',
+  },
+];
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="container page-hero">
+    <div class="page-hero__kicker">
+      {isZh ? '免费工程工具 · 浏览器直跑' : 'Free Interactive Tools · Browser Native'}
+    </div>
+    <h1 class="page-hero__title">
+      {isZh ? (
+        <>把抽象的物理直觉，<br />做成<em>可以亲手拖动</em>的实验室。</>
+      ) : (
+        <>Engineering intuition you can<br /><em>drag, sweep, and verify</em> live.</>
+      )}
+    </h1>
+    <p class="page-hero__lead">
+      {isZh
+        ? '无需安装商业软件、无需注册账号。这里汇总了 PhyHarness.Journal 全部交互式物理演示与开源云端仿真入口，帮你 3 分钟建立核心物理边界感。'
+        : 'No accounts, no installs, no proprietary paywalls. Every interactive physics simulator in PhyHarness.Journal — plus our zero-setup open-source cloud EM runner — gathered in one place.'}
+    </p>
+  </section>
+
+  <section class="container">
+    <div class="section-label">
+      <span>{isZh ? '开源云端实操 · 2 分钟跑通真实电磁仿真' : 'Open-Source Runner · 2-Minute Cloud EM'}</span>
+    </div>
+    <div class="spotlight-banner">
+      <div class="spotlight-banner__content">
+        <div class="case-card__eyebrow">OPEN-SOURCE · GITHUB ACTIONS</div>
+        <h2 class="spotlight-banner__title">
+          {isZh ? 'PhyHarness Return-Path 开源仿真流' : 'PhyHarness Return-Path Open-Source Flow'}
+        </h2>
+        <p class="spotlight-banner__body">
+          {isZh
+            ? '没有本地求解器环境？直接 Fork 仓库并在 GitHub 机器上跑通一块真实 PCB 的直流 vs 5.5 GHz 回流路径电磁仿真，2 分钟自动生成带物理自解释的完整工程报告。'
+            : 'No local solver environment? Run a real PCB return-path electromagnetic comparison (DC vs. 5.5 GHz) directly on GitHub Actions and generate a self-explaining engineering report in two minutes.'}
+        </p>
+        <div class="spotlight-banner__cmd">
+          <code>git clone https://github.com/Fierceman26/PhyHarness.git</code>
+        </div>
+      </div>
+      <div class="spotlight-banner__actions">
+        <a class="btn-primary" href={`${SITE.githubRepo}/tree/main/examples/return_path`} target="_blank" rel="noopener noreferrer">
+          {isZh ? '2 分钟上手教程 ↗' : 'Run the 2-Min Example ↗'}
+        </a>
+        <a class="btn-outline" href={SITE.demoUrl} target="_blank" rel="noopener noreferrer">
+          {isZh ? '观看 1080p 演示视频 ↗' : 'Watch 1080p Demo Videos ↗'}
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="section-label">
+      <span>{isZh ? '四大全功能交互仿真沙盒' : 'Four Full Interactive Sandboxes'}</span>
+    </div>
+    <div class="labs-stack">
+      {htmlLabs.map((lab) => (
+        <article class="lab-card">
+          <div class="lab-card__head">
+            <div>
+              <div class="lab-card__meta">
+                <span class="lab-card__num">{lab.num}</span>
+                <span>{lab.section}</span>
+              </div>
+              <h2 class="lab-card__title">{lab.title}</h2>
+              <p class="lab-card__summary">{lab.summary}</p>
+            </div>
+            <div class="lab-card__cta-wrap">
+              <a class="btn-outline" href={localizePath(lab.postHref, locale)}>
+                {isZh ? '进入完整文章与实验 →' : 'Open Full Essay & Lab →'}
+              </a>
+            </div>
+          </div>
+
+          {lab.previewSrc && (
+            <details class="lab-drawer">
+              <summary class="lab-drawer__summary">
+                {isZh ? '展开当前页内交互预览' : 'Expand live interactive preview inline'}
+              </summary>
+              <div class="lab-drawer__body">
+                <LabFrame
+                  src={lab.previewSrc}
+                  title={lab.previewTitle!}
+                  height={lab.previewHeight}
+                />
+              </div>
+            </details>
+          )}
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="section-label">
+      <span>{isZh ? '硅光器件与光电链路交互组件' : 'Silicon Photonics & EOE Widgets'}</span>
+    </div>
+    <div class="widgets-grid">
+      {siphWidgets.map((w) => (
+        <a class="widget-card" href={localizePath(w.href, locale)}>
+          <div class="widget-card__tag">{w.tag}</div>
+          <h3 class="widget-card__title">{w.title}</h3>
+          <p class="widget-card__desc">{w.desc}</p>
+          <span class="widget-card__go">{isZh ? '打开交互组件 →' : 'Launch widget →'}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="bridge-cta">
+      <div>
+        <div class="case-card__eyebrow">{isZh ? '从直觉验证到真实量产' : 'FROM INTUITION TO TAPE-OUT'}</div>
+        <h3>
+          {isZh
+            ? '交互工具帮你建立直觉；真实产品的耦合难题，我们可以一起闭环。'
+            : 'Simulators build intuition. For a real board with coupled constraints, we can help close it.'}
+        </h3>
+      </div>
+      <a class="btn-primary" href={`${localizePath('/services/', locale)}#inquiry`}>
+        {isZh ? '预约 30 分钟工程诊断 →' : 'Request a 30-Min Review →'}
+      </a>
+    </div>
+  </section>
+</BaseLayout>

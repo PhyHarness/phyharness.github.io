@@ -70,9 +70,9 @@ export const ui = {
     nav: [
       { label: '写作', href: '/posts/' },
       { label: '栏目', href: '/categories/' },
-      { label: '标签', href: '/tags/' },
+      { label: '实验室', href: '/labs/' },
+      { label: '合作咨询', href: '/services/', accent: true },
       { label: '关于', href: '/about/' },
-      { label: 'RSS', href: '/rss.xml' },
     ],
     home: {
       sections: '栏目',
@@ -178,9 +178,9 @@ export const ui = {
     nav: [
       { label: 'Writing', href: '/posts/' },
       { label: 'Sections', href: '/categories/' },
-      { label: 'Tags', href: '/tags/' },
+      { label: 'Labs', href: '/labs/' },
+      { label: 'Services', href: '/services/', accent: true },
       { label: 'About', href: '/about/' },
-      { label: 'RSS', href: '/rss.xml' },
     ],
     home: {
       sections: 'The Sections',

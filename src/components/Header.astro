@@ -33,12 +33,25 @@ function isCurrent(href: string): boolean {
     <nav class="site-header__nav" aria-label={t.navAria}>
       {t.nav.map((item) => {
         const href = localizePath(item.href, locale);
+        const isAccent = 'accent' in item && item.accent;
         return (
-          <a href={href} aria-current={isCurrent(href) ? 'page' : undefined}>
+          <a
+            href={href}
+            class={isAccent ? 'nav-cta' : undefined}
+            aria-current={isCurrent(href) ? 'page' : undefined}
+          >
             {item.label}
           </a>
         );
       })}
+      <a
+        href={SITE.githubRepo}
+        class="nav-external"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        GitHub ↗
+      </a>
       <div class="site-header__tools">
         <a
           href={otherHref}

@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import { SITE } from '~/consts';
-import { useLocale } from '~/i18n/routing';
+import { localizePath, useLocale } from '~/i18n/routing';
 
 const locale = useLocale(Astro.currentLocale, Astro.url.pathname);
 const title = locale === 'zh' ? '关于' : 'About';
@@ -62,14 +62,18 @@ const description = locale === 'zh'
             如果哪一篇让你少踩一个坑，就达到了它存在的目的。
           </p>
 
-          <h2>联系</h2>
+          <h2>联系与合作</h2>
           <p>
             每篇文章底部都有一个留言框，不用注册任何账号，写个昵称就能发。
-            也可以直接邮件联系：<a href={`mailto:${SITE.email}`}>{SITE.email}</a>。
+            也可以直接邮件联系：<a href={`mailto:${SITE.email}`}>{SITE.email}</a>，
+            或前往 <a href={localizePath('/services/', locale)}>合作咨询页</a> 提交具体板卡需求。
           </p>
           <p>
-            如果你在做高速 SI/PI、多物理场仿真流程自动化，或者在研究硅光器件
-            （FDE / EME / FDTD）的具体物理问题，欢迎随时交流。
+            开源验证架构托管在
+            <a href={SITE.githubRepo} target="_blank" rel="noopener noreferrer">GitHub · PhyHarness</a>，
+            交互式物理工具汇总在 <a href={localizePath('/labs/', locale)}>交互实验室</a>，
+            日常动态也会发布在
+            <a href={SITE.xUrl} target="_blank" rel="noopener noreferrer">X (@maxweller99)</a>。
           </p>
 
           <h2>后记</h2>
@@ -118,15 +122,19 @@ const description = locale === 'zh'
             If one of them saves you a pit, it has done what it is here for.
           </p>
 
-          <h2>Get in touch</h2>
+          <h2>Get in touch &amp; Work together</h2>
           <p>
-            Every essay ends with a note box. No account — a name is enough.
-            Or write directly: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+            Every essay ends with a note box — no account required.
+            You can also write directly to <a href={`mailto:${SITE.email}`}>{SITE.email}</a>,
+            or visit <a href={localizePath('/services/', locale)}>Work With Us</a> to scope
+            a pre-tapeout audit or multiphysics verification engagement.
           </p>
           <p>
-            If you are working on high-speed SI/PI, multiphysics workflow automation,
-            or concrete silicon-photonics device questions (FDE / EME / FDTD),
-            I would like to hear from you.
+            The open-source verification harness lives on
+            <a href={SITE.githubRepo} target="_blank" rel="noopener noreferrer">GitHub (PhyHarness)</a>,
+            interactive browser simulators are gathered in <a href={localizePath('/labs/', locale)}>Interactive Labs</a>,
+            and ongoing notes are shared on
+            <a href={SITE.xUrl} target="_blank" rel="noopener noreferrer">X (@maxweller99)</a>.
           </p>
 
           <h2>Colophon</h2>

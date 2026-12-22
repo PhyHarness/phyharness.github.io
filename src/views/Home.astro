@@ -2,6 +2,7 @@
 import BaseLayout from '~/layouts/BaseLayout.astro';
 import FeaturedPost from '~/components/FeaturedPost.astro';
 import PostCard from '~/components/PostCard.astro';
+import InquiryForm from '~/components/InquiryForm.astro';
 import { SITE, issueLabel, CATEGORIES } from '~/consts';
 import { localizePath, useLocale } from '~/i18n/routing';
 import { categoryView, entryLabel, readTime, useUI } from '~/i18n/ui';
@@ -9,6 +10,7 @@ import { loadPosts } from '~/lib/posts';
 import readingTime from 'reading-time';
 
 const locale = useLocale(Astro.currentLocale, Astro.url.pathname);
+const isZh = locale === 'zh';
 const t = useUI(locale);
 const allPosts = await loadPosts(locale);
 const featured = allPosts.find((p) => p.data.featured) ?? allPosts[0];
@@ -26,6 +28,66 @@ for (const post of allPosts) {
 }
 
 const issue = issueLabel(new Date());
+
+const quickPaths = isZh
+  ? [
+      {
+        num: '01',
+        kicker: '开源架构 · 免费上手',
+        title: '用 PhyHarness 跑通你的仿真流',
+        desc: '免费开源的多物理场分层契约框架（80% 架构参考）。2 分钟在 GitHub Actions 跑通回流路径仿真并查看 1080p 演示视频。',
+        cta: '打开开源仓库 ↗',
+        href: SITE.githubRepo,
+        external: true,
+      },
+      {
+        num: '02',
+        kicker: '交互工具 · 浏览器直跑',
+        title: '动手玩交互物理实验室',
+        desc: '免安装体验 224G PAM4 眼图、奈奎斯特准则、60 GHz 雷达场景与硅光求解器选型器，快速建立工程物理直觉。',
+        cta: '进入交互实验室 →',
+        href: localizePath('/labs/', locale),
+        external: false,
+      },
+      {
+        num: '03',
+        kicker: '工程咨询 · 真实产品兜底',
+        title: '有真实板卡或量产物理卡点？',
+        desc: '投板前风险诊断、EMI/热/天线多物理场闭环签核、或私有化验证流程定制。先聊 30 分钟，帮你省掉一次昂贵改板。',
+        cta: '查看合作方式 →',
+        href: localizePath('/services/', locale),
+        external: false,
+      },
+    ]
+  : [
+      {
+        num: '01',
+        kicker: 'OPEN SOURCE · FREE TO TRY',
+        title: 'Build on the PhyHarness Framework',
+        desc: 'Our open-source multiphysics Layered Contract Graph architecture (80% reference). Run a cloud return-path EM flow in 2 minutes or watch 1080p demos.',
+        cta: 'Explore GitHub Repo ↗',
+        href: SITE.githubRepo,
+        external: true,
+      },
+      {
+        num: '02',
+        kicker: 'BROWSER TOOLS · ZERO SETUP',
+        title: 'Try Interactive Physics Labs',
+        desc: 'Hands-on browser simulators for 224G PAM4 eyes, Nyquist ISI, 60 GHz radar scenarios, RF AI orchestration, and silicon photonics.',
+        cta: 'Open Interactive Labs →',
+        href: localizePath('/labs/', locale),
+        external: false,
+      },
+      {
+        num: '03',
+        kicker: 'REAL HARDWARE · SIGN-OFF',
+        title: 'Shipping a Real Board?',
+        desc: 'Pre-tapeout risk audits, coupled EM/EMI/thermal/antenna sign-off, or private verification harnesses. Start with a candid 30-minute review.',
+        cta: 'Work With Us →',
+        href: localizePath('/services/', locale),
+        external: false,
+      },
+    ];
 ---
 
 <BaseLayout description={t.metaDescription}>
@@ -35,7 +97,7 @@ const issue = issueLabel(new Date());
       <span style="color: var(--ink);">·</span>
       <span>{t.journalName}</span>
     </div>
-    {locale === 'zh' ? (
+    {isZh ? (
       <h1 class="hero__title">
         多物理场仿真、<br />
         AI 硬件，以及替设计<br />
@@ -48,7 +110,107 @@ const issue = issueLabel(new Date());
         that <em>keeps designs honest</em>.
       </h1>
     )}
-    <p class="hero__lead">{locale === 'zh' ? SITE.taglineZh : SITE.tagline}</p>
+    <p class="hero__lead">{isZh ? SITE.taglineZh : SITE.tagline}</p>
+
+    <div class="hero-actions">
+      <a class="btn-primary" href={`${localizePath('/services/', locale)}#inquiry`}>
+        {isZh ? '预约 30 分钟工程诊断 →' : 'Request a 30-Min Board Review →'}
+      </a>
+      <a class="btn-outline" href={SITE.githubRepo} target="_blank" rel="noopener noreferrer">
+        {isZh ? '开源 PhyHarness 仓库 ↗' : 'Explore Open-Source PhyHarness ↗'}
+      </a>
+      <a class="btn-ghost" href={localizePath('/labs/', locale)}>
+        {isZh ? '交互实验室' : 'Interactive Labs'} →
+      </a>
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="paths-grid" aria-label={isZh ? '快速入口' : 'Start here'}>
+      {quickPaths.map((item) => (
+        <a
+          class="path-card"
+          href={item.href}
+          target={item.external ? '_blank' : undefined}
+          rel={item.external ? 'noopener noreferrer' : undefined}
+        >
+          <div class="path-card__top">
+            <span class="path-card__num">{item.num}</span>
+            <span class="path-card__kicker">{item.kicker}</span>
+          </div>
+          <h2 class="path-card__title">{item.title}</h2>
+          <p class="path-card__desc">{item.desc}</p>
+          <span class="path-card__cta">{item.cta}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="section-label">
+      <span>{isZh ? '工业级实战验证案例' : 'Verified Engineering Cases'}</span>
+    </div>
+    <div class="cases-grid">
+      <article class="case-card">
+        <div class="case-card__eyebrow">CASE 01 · 60 GHz MMWAVE RADAR</div>
+        <h3 class="case-card__title">
+          {isZh
+            ? '60 GHz 桌面毫米波健康雷达（3T4R MIMO 双板）'
+            : '60 GHz Desktop mmWave Health Radar (3T4R MIMO)'}
+        </h3>
+        <p class="case-card__body">
+          {isZh
+            ? '解决紧耦合双板突发发射 PDN 压降与天线罩介电加载失谐问题，在首轮投板前完成全角 PVT 与罩体电磁闭环。'
+            : 'Resolved burst-TX PDN IR-drop and radome dielectric detuning on a compact dual-board MIMO radar, closing PVT and EM gates before first spin.'}
+        </p>
+        <div class="case-card__metrics">
+          <span>8 / 8 PVT Corners</span>
+          <span>7 / 7 Radome EM</span>
+          <span>1080p Demo</span>
+        </div>
+        <div class="case-card__links">
+          <a href={localizePath('/posts/desktop-mmwave-health-radar/', locale)}>
+            {isZh ? '阅读系统拆解 →' : 'Read Architecture Note →'}
+          </a>
+          <a href={`${SITE.githubRepo}/tree/main/showcases/01_mmwave_health_radar`} target="_blank" rel="noopener noreferrer">
+            {isZh ? '验证记录 ↗' : 'Showcase Record ↗'}
+          </a>
+          <a href={SITE.demoUrl} target="_blank" rel="noopener noreferrer">
+            {isZh ? '演示视频 ↗' : 'Demo Videos ↗'}
+          </a>
+        </div>
+      </article>
+
+      <article class="case-card">
+        <div class="case-card__eyebrow">CASE 02 · 140W POTTED GAN POWER MODULE</div>
+        <h3 class="case-card__title">
+          {isZh
+            ? '140W 灌封氮化镓快充模块（电-磁-热-EMI 闭环）'
+            : '140W Potted GaN Power Module (EM · EMI · Thermal)'}
+        </h3>
+        <p class="case-card__body">
+          {isZh
+            ? '毫秒级预检拦截 77 °C 触碰温升死锁与同步整流耐压陷阱；通过内缩法拉第屏蔽与垂直磁通对消回路实现 EMI 与热联合达标。'
+            : 'Sub-ms pre-check caught 77 °C shell touch-limit deadlocks and SR over-voltage traps; recessed Faraday shields and vertical hot-loops closed EMI and thermal margins.'}
+        </p>
+        <div class="case-card__metrics">
+          <span>C_ps −88.9%</span>
+          <span>CISPR 32 +7.82 dB</span>
+          <span>74.39 °C ≤ 77 °C</span>
+        </div>
+        <div class="case-card__links">
+          <a href={`${SITE.githubRepo}/tree/main/showcases/02_140w_gan_potted_power_module`} target="_blank" rel="noopener noreferrer">
+            {isZh ? '可运行基准 ↗' : 'Runnable Benchmark ↗'}
+          </a>
+          <a href={SITE.demoUrl} target="_blank" rel="noopener noreferrer">
+            {isZh ? '1080p 演示视频 ↗' : '1080p Demo Video ↗'}
+          </a>
+          <a href={`${localizePath('/services/', locale)}#inquiry`}>
+            {isZh ? '咨询同类电源板 →' : 'Discuss a Power Board →'}
+          </a>
+        </div>
+      </article>
+    </div>
   </section>
 
   {featured && (
@@ -109,4 +271,36 @@ const issue = issueLabel(new Date());
       <p class="meta">{t.home.empty}</p>
     </section>
   )}
+
+  <section class="container">
+    <div class="section-label">
+      <span>{isZh ? '项目合作与工程咨询' : 'Work With Us'}</span>
+    </div>
+    <div class="inquiry-panel">
+      <div class="inquiry-panel__intro">
+        <h2>
+          {isZh
+            ? '正在攻克真实硬件产品？先聊 30 分钟。'
+            : 'Working on a real hardware product? Let’s talk for 30 minutes.'}
+        </h2>
+        <p>
+          {isZh
+            ? '开源示例只是真实工程难题中的九牛一毛。如果你的板卡正卡在天线罩失谐、GaN EMI、高密度散热或高速 SI/PI 签核上，留下联系方式与痛点，我会在 24 小时内亲自回复。'
+            : 'Open-source examples are only a drop in the bucket. If a real board is blocked on radome detuning, GaN EMI, compact thermal limits, or SI/PI sign-off, drop a quick note — I reply personally within 24 hours.'}
+        </p>
+        <ul class="inquiry-panel__bullets">
+          <li>{isZh ? '支持双向 NDA，保护原理图与 ODB++ 机密' : 'Mutual NDA before any design file transfer'}</li>
+          <li>{isZh ? '覆盖 PCB EM · 电力电子 · 天线 · SI/PI · 硅光' : 'PCB EM · Power Electronics · Antenna · SI/PI · SiPh'}</li>
+        </ul>
+        <p style="margin-top: 1.2rem;">
+          <a class="card__footer" href={localizePath('/services/', locale)} style="display: inline-block;">
+            {isZh ? '查看完整服务方案、路线图与 FAQ' : 'View full engagement tiers, roadmap & FAQ'}<span>→</span>
+          </a>
+        </p>
+      </div>
+      <div class="inquiry-panel__form">
+        <InquiryForm formId="home-inquiry-form" compact={true} />
+      </div>
+    </div>
+  </section>
 </BaseLayout>

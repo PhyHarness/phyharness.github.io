@@ -1,0 +1,400 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import InquiryForm from '~/components/InquiryForm.astro';
+import { SITE } from '~/consts';
+import { localizePath, useLocale } from '~/i18n/routing';
+
+const locale = useLocale(Astro.currentLocale, Astro.url.pathname);
+const isZh = locale === 'zh';
+
+const title = isZh ? '合作与工程咨询' : 'Work With Us';
+const description = isZh
+  ? '面向 AI 硬件、射频天线、高密度电力电子与高速互联的多物理场仿真签核、失效根因诊断与私有化验证架构定制。'
+  : 'Deterministic multiphysics verification, pre-tapeout risk audits, root-cause diagnosis, and custom PhyHarness workflows for AI hardware teams.';
+
+const pillars = isZh
+  ? [
+      {
+        num: '01',
+        title: '在首轮投板前，拦截“DRC 全绿却致命”的物理缺陷',
+        body: '漏打高压过孔反焊盘、紧贴壳体的天线失谐、灌封结构触碰 77 °C 触碰温升红线、同步整流耐压余量崩溃——这些错误在原理图和 DRC 里都是 0 报错，却会直接烧掉数周排期和一次暗室整改。',
+      },
+      {
+        num: '02',
+        title: '多物理场耦合闭环，而不是单点孤立检查',
+        body: '真实消费电子与 AI 硬件中，电磁、功率回路、磁件寄生、三维导热与制造公差彼此牵扯。把天线、电源、EMI 与热放在同一套物理契约里联合收敛，才能避免“按住 EMI、热又爆了”的死循环。',
+      },
+      {
+        num: '03',
+        title: '开源 80% 架构参考，闭源 20% 工业级编排',
+        body: '我们鼓励所有团队先免费使用开源 PhyHarness 与开源求解器搭建基线流程。当你的项目面对真实量产边界、紧迫的交付周期或复杂 3D 耦合难题时，我们以工程合作的方式补齐最后也是最难的那 20%。',
+      },
+    ]
+  : [
+      {
+        num: '01',
+        title: 'Catch “DRC-Clean Yet Fatal” Defects Before Spin 1',
+        body: 'Missing HV via antipads, radome-loaded antenna detuning, sealed-enclosure touch-temperature ceilings, and synchronous-rectifier voltage traps all pass standard EDA DRC with zero errors — yet cost weeks of board spins and chamber rework.',
+      },
+      {
+        num: '02',
+        title: 'Coupled Multiphysics Closure, Not Siloed Checklists',
+        body: 'In real AI hardware and high-density electronics, EM, power hot-loops, magnetics parasitics, 3D heat transfer, and fab tolerances interact. Closing them under one unified physics contract prevents the classic “fix EMI, break thermal” loop.',
+      },
+      {
+        num: '03',
+        title: 'Honest 80/20 Boundary: Open Architecture vs. Industrial Closure',
+        body: 'We encourage every team to build on our free open-source PhyHarness architecture first. When a real product faces tight margins, coupled 3D physics, or a hard tapeout deadline, we step in to deliver the rigorous last 20%.',
+      },
+    ];
+
+const roadmap = isZh
+  ? [
+      { stage: '当前已覆盖', status: '可交付', domain: 'PCB 级电磁仿真', scope: '平面 2.5D/3D 全波提取、ODB++ 回环验证、无源性/互易性门禁' },
+      { stage: '当前已覆盖', status: '可交付', domain: '电力电子模块仿真', scope: '平面磁件与法拉第屏蔽、GaN 高频热回路、传导 EMI 与 3D 电热耦合' },
+      { stage: '当前已覆盖', status: '可交付', domain: '平面天线与远场辐射', scope: '毫米波/无线阵列、天线罩介电加载匹配、方向图与效率闭环' },
+      { stage: '下一阶段', status: '开发中', domain: '信号完整性 (SI)', scope: '高速差分通道、串扰、224G/PAM4 眼图与通道裕量自动化流程' },
+      { stage: '下一阶段', status: '开发中', domain: '电源完整性 (PI)', scope: 'PDN 目标阻抗、去耦电容网络优化与瞬态压降 PVT 验证' },
+      { stage: '中期规划', status: '规划中', domain: '光学与电光电 (EOE)', scope: '硅光波导/耦合器物理验证与 800G/1.6T 光电互联链路协同仿真' },
+      { stage: '长期探索', status: '探索中', domain: '结构与力学方程', scope: '热力耦合应力、PCB 翘曲、灌封/壳体形变与振动边界' },
+    ]
+  : [
+      { stage: 'Current', status: 'Available', domain: 'PCB-Level EM Simulation', scope: 'Planar 2.5D/3D full-wave extraction, ODB++ EM round-trip verification, passivity/reciprocity gates' },
+      { stage: 'Current', status: 'Available', domain: 'Power Electronics Module', scope: 'Planar magnetics & Faraday shielding, GaN hot-loops, conducted EMI & 3D electro-thermal coupling' },
+      { stage: 'Current', status: 'Available', domain: 'Planar Antenna & Far-Field', scope: 'mmWave/wireless arrays, radome dielectric detuning closure, radiation pattern & efficiency' },
+      { stage: 'Next', status: 'In Progress', domain: 'Signal Integrity (SI)', scope: 'High-speed differential channels, crosstalk, PAM4/SerDes eye & margin automation' },
+      { stage: 'Next', status: 'In Progress', domain: 'Power Integrity (PI)', scope: 'PDN target impedance, decoupling optimization & burst transient IR-drop PVT sign-off' },
+      { stage: 'Mid-Term', status: 'Upcoming', domain: 'Optical & EOE Links', scope: 'Silicon photonics waveguides/couplers and end-to-end 800G/1.6T electro-optical co-simulation' },
+      { stage: 'Long-Term', status: 'Exploratory', domain: 'Structural & Mechanics', scope: 'Thermo-mechanical stress, PCB warpage, potting/enclosure mechanics & vibration coupling' },
+    ];
+
+const tiers = isZh
+  ? [
+      {
+        num: 'TIER 01',
+        name: '投板前物理风险诊断（Audit）',
+        tag: '适合 EVT / 首轮投板前',
+        summary: '快速审查原理图、叠层、关键布局与热/EMI/天线结构约束，在发板前拦截高概率致命失误。',
+        deliverables: [
+          '关键物理风险清单（按致命度排序）',
+          '寄生回路、反焊盘、屏蔽/散热与器件降额核查',
+          '可执行修改建议 + 60 分钟一对一工程师复盘会',
+        ],
+      },
+      {
+        num: 'TIER 02',
+        name: '多物理场闭环仿真与根因整改',
+        tag: '适合量产签核 / 暗室与过温卡点',
+        summary: '针对真实板卡开展电磁、功率、天线或电热耦合仿真与多轮迭代，直到量化指标全部过线。',
+        deliverables: [
+          '完整可追溯的多物理场仿真签核报告（含假设边界）',
+          '迭代前后对比数据与具体 Layout / 磁件 / 匹配改动项',
+          '实测对标建议（探头点位、LISN/VNA 复核方法）',
+        ],
+      },
+      {
+        num: 'TIER 03',
+        name: '企业私有化 PhyHarness 流程定制',
+        tag: '适合持续迭代的多产品硬件团队',
+        summary: '将确定性物理契约图（LCG）、病理检测器与自动化求解器编排部署到你的内部工程体系中。',
+        deliverables: [
+          '适配团队技术栈的私有验证节点与自定义门禁',
+          '自动化回归测试与标准化仿真报告生成链路',
+          '团队培训与工程师上手交接',
+        ],
+      },
+    ]
+  : [
+      {
+        num: 'TIER 01',
+        name: 'Pre-Tapeout Risk & Physics Audit',
+        tag: 'Best before EVT / Spin 1',
+        summary: 'Targeted diagnostic of your stackup, schematics, critical layout loops, antenna/radome geometry, and thermal envelope before releasing Gerbers/ODB++.',
+        deliverables: [
+          'Prioritized red-flag ledger ranked by failure severity',
+          'Hot-loop, antipad, derating, isolation & thermal margin checks',
+          'Actionable fix checklist + 60-minute engineer-to-engineer walkthrough',
+        ],
+      },
+      {
+        num: 'TIER 02',
+        name: 'Multiphysics Sign-Off & Root-Cause Closure',
+        tag: 'Best for EMC / thermal / RF failures & DVT',
+        summary: 'Full coupled EM, power-module, antenna, or electro-thermal modeling and mitigation iterations until quantitative margins close.',
+        deliverables: [
+          'Self-contained multiphysics sign-off report with explicit assumptions',
+          'Before-vs-after margins and exact layout/magnetics/matching deltas',
+          'Bench correlation guidance (VNA, probe points, LISN checks)',
+        ],
+      },
+      {
+        num: 'TIER 03',
+        name: 'Private PhyHarness Workflow Deployment',
+        tag: 'Best for multi-product hardware teams',
+        summary: 'Tailor and deploy deterministic Layered Contract Graph (LCG) guardrails, pathology hooks, and automated verification orchestration inside your stack.',
+        deliverables: [
+          'Custom domain verification nodes & fab/datasheet gates',
+          'Automated CI verification & self-explaining report pipeline',
+          'Engineering team onboarding & full handover',
+        ],
+      },
+    ];
+
+const faqs = isZh
+  ? [
+      {
+        q: '原理图、ODB++ 和结构文件如何保证保密与 IP 安全？',
+        a: '所有商业合作均支持先签双向 NDA。客户设计文件仅用于约定项目的物理验证与报告交付，绝不用于任何公开示例、开源仓库或模型训练；项目结束后可按要求彻底销毁。',
+      },
+      {
+        q: '既然 PhyHarness 已经开源了，为什么还需要付费合作？',
+        a: '开源仓库提供了清晰的 80% 架构参考和入门示例，强烈推荐团队先用开源工具自建流程。但真实量产硬件中，最后 20% 往往是高度耦合的 3D 物理边界、复杂器件模型校准与多轮整改经验——花一两周请专家闭环，往往比自己摸索加两次改板更省钱省时间。',
+      },
+      {
+        q: '初次沟通需要准备哪些资料？',
+        a: '不需要一上来发完整工程文件。只需用几句话说明产品形态、当前阶段（方案/初版 Layout/已打样测试失败）以及卡住的核心指标（如 EMI 超标频段、表面温升、S11 失谐、眼图裕量等），我们先聊 30 分钟判断值不值得深挖。',
+      },
+      {
+        q: '已经打样回来、但在暗室或温升测试中失败的板子也能接吗？',
+        a: '可以，而且这是最常见也最有 ROI 的场景。对照实测曲线反推寄生耦合路径（如共模电容、地弹、回流缝隙或热阻瓶颈），能把盲目贴铜箔/换器件的试错变成可验证的精准定位。',
+      },
+      {
+        q: '一般交付周期有多长？',
+        a: '投板前风险诊断（Tier 01）通常在 3–5 个工作日内完成；完整多物理场闭环签核（Tier 02）视模型复杂度一般为 1–3 周。我们在正式启动前会明确范围、交付物与里程碑。',
+      },
+      {
+        q: '支持中英文双语沟通与跨时区协作吗？',
+        a: '完全支持。我们可以用中文或英文交付全部仿真报告、技术评审会与邮件沟通，服务海内外硬件创业公司与研发团队。',
+      },
+    ]
+  : [
+      {
+        q: 'How do you handle NDAs, layout files, and IP confidentiality?',
+        a: 'We sign a mutual NDA before receiving any schematics, ODB++, or mechanical files. Customer artifacts are used strictly for the scoped verification deliverable — never published, never reused in open-source benchmarks, and purged on request after closeout.',
+      },
+      {
+        q: 'Why work with you if PhyHarness is already open-source?',
+        a: 'We actively encourage teams to adopt the open-source PhyHarness architecture first. In real hardware, however, the final 20% — coupled 3D parasitics, calibrated boundary conditions, and fast root-cause iteration under tapeout pressure — is where most board spins are lost. Bringing in focused verification expertise is typically far cheaper than one extra spin.',
+      },
+      {
+        q: 'What do I need to share for an initial 30-minute conversation?',
+        a: 'No proprietary files required upfront. Just share your product type, current stage (pre-layout, pre-tapeout, or bench failure), and the key spec at risk (EMI peak, touch temperature, S11/TRP, IR drop, or eye margin). We will tell you candidly whether simulation will move the needle.',
+      },
+      {
+        q: 'Can you help with a prototype that already failed EMC, thermal, or RF testing?',
+        a: 'Yes — failure root-cause is one of our highest-ROI engagements. Correlating measured failure signatures against targeted 3D/circuit extraction turns blind trial-and-error rework into a verified fix.',
+      },
+      {
+        q: 'What is a typical turnaround time?',
+        a: 'A Pre-Tapeout Risk Audit (Tier 01) typically completes in 3–5 business days. Full Multiphysics Sign-Off engagements (Tier 02) typically span 1–3 weeks depending on geometry complexity, with clear milestones agreed upfront.',
+      },
+      {
+        q: 'Do you work with international teams in both English and Chinese?',
+        a: 'Yes. All reviews, written sign-off reports, and ongoing collaboration are available fluently in both English and Chinese across time zones.',
+      },
+    ];
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="container page-hero">
+    <div class="page-hero__kicker">
+      {isZh ? '合作咨询 · 多物理场仿真兜底' : 'Work With Us · Multiphysics Verification'}
+    </div>
+    <h1 class="page-hero__title">
+      {isZh ? (
+        <>
+          在盲目投板和暗室翻车之前，<br />让<em>物理方程</em>替设计兜底。
+        </>
+      ) : (
+        <>
+          Before a blind board spin or chamber fail,<br />let <em>physics</em> verify the design.
+        </>
+      )}
+    </h1>
+    <p class="page-hero__lead">
+      {isZh
+        ? '面向 AI 硬件、射频毫米波、高密度电力电子与高速互联团队，提供投板前风险诊断、多物理场闭环仿真签核，以及基于 PhyHarness 架构的私有化验证流程搭建。'
+        : 'Focused pre-tapeout risk audits, coupled multiphysics sign-off, and custom PhyHarness verification workflows for AI hardware, wireless, power electronics, and high-speed teams.'}
+    </p>
+    <div class="hero-actions">
+      <a class="btn-primary" href="#inquiry">
+        {isZh ? '提交需求 · 预约 30 分钟诊断 →' : 'Submit a Problem — 30-Min Review →'}
+      </a>
+      <a class="btn-outline" href={SITE.githubRepo} target="_blank" rel="noopener noreferrer">
+        {isZh ? '先看开源 PhyHarness ↗' : 'Inspect Open-Source PhyHarness ↗'}
+      </a>
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="section-label">
+      <span>{isZh ? '为什么硬件团队找我们' : 'Why Hardware Teams Bring Us In'}</span>
+    </div>
+    <div class="pillars-grid">
+      {pillars.map((p) => (
+        <article class="editorial-card">
+          <div class="editorial-card__num">{p.num}</div>
+          <h2 class="editorial-card__title">{p.title}</h2>
+          <p class="editorial-card__body">{p.body}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="section-label">
+      <span>{isZh ? '合作方式与交付物' : 'Engagement Models'}</span>
+    </div>
+    <div class="tiers-grid">
+      {tiers.map((tier) => (
+        <article class="tier-card">
+          <div class="tier-card__top">
+            <span class="tier-card__num">{tier.num}</span>
+            <span class="tier-card__tag">{tier.tag}</span>
+          </div>
+          <h2 class="tier-card__title">{tier.name}</h2>
+          <p class="tier-card__summary">{tier.summary}</p>
+          <ul class="tier-card__list">
+            {tier.deliverables.map((item) => <li>{item}</li>)}
+          </ul>
+          <a class="tier-card__cta" href="#inquiry">
+            {isZh ? '咨询此方案 →' : 'Inquire about this tier →'}
+          </a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="section-label">
+      <span>{isZh ? '多物理场能力覆盖与路线图' : 'Multiphysics Coverage & Roadmap'}</span>
+    </div>
+    <div class="table-wrap">
+      <table class="roadmap-table">
+        <thead>
+          <tr>
+            <th>{isZh ? '阶段' : 'Stage'}</th>
+            <th>{isZh ? '状态' : 'Status'}</th>
+            <th>{isZh ? '物理域' : 'Physics Domain'}</th>
+            <th>{isZh ? '覆盖范围与说明' : 'Scope & Notes'}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {roadmap.map((r) => (
+            <tr>
+              <td class="roadmap-table__stage">{r.stage}</td>
+              <td>
+                <span class:list={['status-badge', { 'is-live': r.stage === 'Current' || r.stage === '当前已覆盖' }]}>
+                  {r.status}
+                </span>
+              </td>
+              <td class="roadmap-table__domain">{r.domain}</td>
+              <td>{r.scope}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="section-label">
+      <span>{isZh ? '代表性工程验证记录' : 'Verified Engineering Track Record'}</span>
+    </div>
+    <div class="cases-grid">
+      <article class="case-card">
+        <div class="case-card__eyebrow">CASE 01 · 60 GHz MMWAVE RADAR</div>
+        <h3 class="case-card__title">
+          {isZh ? '60 GHz 桌面毫米波健康雷达（3T4R MIMO 双板）' : '60 GHz Desktop mmWave Health Radar (3T4R MIMO)'}
+        </h3>
+        <p class="case-card__body">
+          {isZh
+            ? '在双板紧耦合与天线罩介电加载条件下，完成突发发射 PDN 压降 PVT 闭环与 7/7 罩体电磁匹配收敛，消除首轮实测失谐风险。'
+            : 'Closed burst-TX PDN IR-drop across all PVT corners and 7/7 radome-loaded electromagnetic matching gates on a compact dual-board MIMO radar before prototype fabrication.'}
+        </p>
+        <div class="case-card__metrics">
+          <span>8 / 8 PVT Corners</span>
+          <span>7 / 7 Radome EM</span>
+          <span>1080p Demo Video</span>
+        </div>
+        <div class="case-card__links">
+          <a href={localizePath('/posts/desktop-mmwave-health-radar/', locale)}>
+            {isZh ? '阅读系统拆解 →' : 'Read Architecture Note →'}
+          </a>
+          <a href={`${SITE.githubRepo}/tree/main/showcases/01_mmwave_health_radar`} target="_blank" rel="noopener noreferrer">
+            {isZh ? '查看验证记录 ↗' : 'Showcase Record ↗'}
+          </a>
+          <a href={SITE.demoUrl} target="_blank" rel="noopener noreferrer">
+            {isZh ? '观看演示视频 ↗' : 'Demo Videos ↗'}
+          </a>
+        </div>
+      </article>
+
+      <article class="case-card">
+        <div class="case-card__eyebrow">CASE 02 · 140W POTTED GAN POWER MODULE</div>
+        <h3 class="case-card__title">
+          {isZh ? '140W 灌封氮化镓快充模块（电-磁-热-结构闭环）' : '140W Potted GaN Power Module (EM · EMI · Thermal)'}
+        </h3>
+        <p class="case-card__body">
+          {isZh
+            ? '毫秒级拦截壳体 77 °C 触碰温升死锁与同步整流过压陷阱，通过径向内缩法拉第屏蔽与垂直磁通对消回路实现 CISPR 32 裕量与热闭环。'
+            : 'Caught sub-ms sealed-shell touch-temperature deadlocks and secondary SR over-voltage traps; closed planar magnetics shielding, vertical hot-loop EMI, and potted 3D thermal limits.'}
+        </p>
+        <div class="case-card__metrics">
+          <span>C_ps −88.9%</span>
+          <span>CISPR 32 +7.82 dB</span>
+          <span>74.39 °C ≤ 77 °C</span>
+        </div>
+        <div class="case-card__links">
+          <a href={`${SITE.githubRepo}/tree/main/showcases/02_140w_gan_potted_power_module`} target="_blank" rel="noopener noreferrer">
+            {isZh ? '运行基准案例 ↗' : 'Runnable Benchmark ↗'}
+          </a>
+          <a href={SITE.demoUrl} target="_blank" rel="noopener noreferrer">
+            {isZh ? '观看 1080p 演示 ↗' : 'Watch 1080p Demo ↗'}
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="section-label">
+      <span>{isZh ? '常见问题' : 'Frequently Asked Questions'}</span>
+    </div>
+    <div class="faq-list">
+      {faqs.map((item, idx) => (
+        <details class="faq-item" open={idx === 0}>
+          <summary class="faq-item__q">
+            <span class="faq-item__num">{String(idx + 1).padStart(2, '0')}</span>
+            <span>{item.q}</span>
+          </summary>
+          <p class="faq-item__a">{item.a}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+
+  <section class="container" id="inquiry">
+    <div class="section-label">
+      <span>{isZh ? '发起项目沟通' : 'Start a Conversation'}</span>
+    </div>
+    <div class="inquiry-panel">
+      <div class="inquiry-panel__intro">
+        <h2>{isZh ? '告诉我们你正面对的物理难题。' : 'Tell us about the physics bottleneck on your board.'}</h2>
+        <p>
+          {isZh
+            ? '无需先发涉密图纸。写清产品方向、当前阶段和最担心的物理指标，我会在 24 小时内直接回复你，先用 30 分钟帮你评估最省成本的破局路径。'
+            : 'No confidential files needed to start. Share your hardware stage and the constraint keeping you up at night — I reply personally within 24 hours to scope a candid 30-minute review.'}
+        </p>
+        <ul class="inquiry-panel__bullets">
+          <li>{isZh ? '支持双向 NDA，严守客户图纸与 IP 边界' : 'Mutual NDA before any schematics or ODB++ transfer'}</li>
+          <li>{isZh ? '工程师直连沟通，无中间销售转述' : 'Direct engineer-to-engineer review — zero sales handoffs'}</li>
+          <li>{isZh ? '若开源工具已足够解决，会直接告诉你免费方案' : 'If open-source tooling is enough, I will tell you upfront'}</li>
+        </ul>
+      </div>
+      <div class="inquiry-panel__form">
+        <InquiryForm formId="services-inquiry-form" />
+      </div>
+    </div>
+  </section>
+</BaseLayout>

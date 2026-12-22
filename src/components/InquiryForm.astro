@@ -1,0 +1,383 @@
+---
+// 项目咨询 / 合作需求表单 —— 免账号、免后端，经 FormSubmit 转发至 SITE.email。
+// 同时提供一键复制邮箱与直接 mailto 兜底，确保 100% 可触达。
+import { SITE } from '~/consts';
+import { useLocale } from '~/i18n/routing';
+
+interface Props {
+  formId?: string;
+  compact?: boolean;
+}
+
+const { formId = 'inquiry-form', compact = false } = Astro.props;
+const locale = useLocale(Astro.currentLocale, Astro.url.pathname);
+const isZh = locale === 'zh';
+
+const endpoint = `https://formsubmit.co/ajax/${SITE.email}`;
+const subjectTemplate = isZh
+  ? '[PhyHarness.Journal 合作咨询] {domain} — {name}'
+  : '[PhyHarness.Journal Inquiry] {domain} — {name}';
+
+const domains = isZh
+  ? [
+      'PCB 级电磁仿真 / EMI 整改',
+      '电力电子模块 / GaN 快充 / 磁件与热耦合',
+      '平面天线 / 毫米波雷达 / 罩体辐射匹配',
+      '高速信号完整性 (SI) / 电源完整性 (PI)',
+      '硅光器件 (SiPh) / 光电链路 (EOE)',
+      'AI 硬件验证框架私有化定制 (PhyHarness)',
+      '其他多物理场工程难题',
+    ]
+  : [
+      'PCB-Level EM / EMC / EMI Root Cause',
+      'Power Electronics / GaN / Magnetics & Thermal',
+      'Planar Antenna / mmWave Radar / Radome Matching',
+      'High-Speed Signal Integrity (SI) & Power Integrity (PI)',
+      'Silicon Photonics (SiPh) / EOE Interconnect',
+      'Custom AI Hardware Verification Harness (PhyHarness)',
+      'Other Coupled Multiphysics Problem',
+    ];
+
+const copy = isZh
+  ? {
+      nameLabel: '你的称呼 / 团队',
+      namePh: '例如：张工 · 某硬件团队',
+      contactLabel: '邮箱或微信号',
+      contactPh: 'name@company.com 或 WeChat ID',
+      domainLabel: '涉及物理域',
+      messageLabel: '简要描述你的板卡或瓶颈',
+      messagePh: '例如：60 GHz 雷达带罩回波损耗漂移、140W GaN 样机过温/EMI 超标、或希望在首轮投板前做多物理场风险排查……',
+      submit: '提交需求',
+      sending: '发送中…',
+      orDirect: '或直接发邮件至',
+      copyBtn: '复制邮箱',
+      copied: '已复制',
+      errName: '请填写你的称呼或团队。',
+      errContact: '请留下邮箱或微信号，方便 24 小时内回复你。',
+      errShort: '请简单写两句你遇到的物理或仿真问题。',
+      ok: '已收到你的需求！通常会在 24 小时内通过你留下的方式回复。',
+      errActivation: `表单通道正在激活，请直接发送邮件至 ${SITE.email}，一样直达。`,
+      errSend: `发送未成功，请直接邮件联系 ${SITE.email}。`,
+      errNet: `网络连接异常，请重试或直接邮件联系 ${SITE.email}。`,
+    }
+  : {
+      nameLabel: 'Name / Team',
+      namePh: 'e.g. Alex Chen · Hardware Lead',
+      contactLabel: 'Email or WeChat',
+      contactPh: 'you@company.com or WeChat ID',
+      domainLabel: 'Physics Domain',
+      messageLabel: 'Briefly describe your board or bottleneck',
+      messagePh: 'e.g. Radome detuning at 60 GHz, GaN charger EMI/thermal ceiling, pre-tapeout SI/PI risk audit, or private PhyHarness workflow setup…',
+      submit: 'Send Inquiry',
+      sending: 'Sending…',
+      orDirect: 'Or email directly:',
+      copyBtn: 'Copy email',
+      copied: 'Copied',
+      errName: 'Please enter your name or team.',
+      errContact: 'Please include an email or WeChat ID so I can reply.',
+      errShort: 'Please add a short note on the problem or board stage.',
+      ok: 'Inquiry received. I typically respond within 24 hours.',
+      errActivation: `Form channel is activating — please email ${SITE.email} directly and it reaches me immediately.`,
+      errSend: `Submission failed — please email ${SITE.email} directly.`,
+      errNet: `Network error — retry or email ${SITE.email} directly.`,
+    };
+---
+
+<form class:list={['inquiry-form', { 'is-compact': compact }]} id={formId} novalidate>
+  <div class="inquiry-form__grid">
+    <label class="inquiry-form__field">
+      <span class="inquiry-form__label">{copy.nameLabel}</span>
+      <input
+        class="inquiry-form__input"
+        type="text"
+        name="name"
+        maxlength="60"
+        required
+        autocomplete="name"
+        placeholder={copy.namePh}
+      />
+    </label>
+    <label class="inquiry-form__field">
+      <span class="inquiry-form__label">{copy.contactLabel}</span>
+      <input
+        class="inquiry-form__input"
+        type="text"
+        name="contact"
+        maxlength="120"
+        required
+        placeholder={copy.contactPh}
+      />
+    </label>
+  </div>
+
+  <label class="inquiry-form__field">
+    <span class="inquiry-form__label">{copy.domainLabel}</span>
+    <select class="inquiry-form__input inquiry-form__select" name="domain">
+      {domains.map((d) => <option value={d}>{d}</option>)}
+    </select>
+  </label>
+
+  <label class="inquiry-form__field">
+    <span class="inquiry-form__label">{copy.messageLabel}</span>
+    <textarea
+      class="inquiry-form__input inquiry-form__textarea"
+      name="message"
+      rows={compact ? 3 : 5}
+      maxlength="2500"
+      required
+      placeholder={copy.messagePh}
+    ></textarea>
+  </label>
+
+  <input
+    type="text"
+    name="_honey"
+    tabindex="-1"
+    autocomplete="off"
+    class="inquiry-form__honey"
+    aria-hidden="true"
+  />
+
+  <div class="inquiry-form__actions">
+    <button class="inquiry-form__submit" type="submit">{copy.submit} →</button>
+    <div class="inquiry-form__direct">
+      <span>{copy.orDirect}</span>
+      <a href={`mailto:${SITE.email}?subject=PhyHarness%20Engineering%20Inquiry`}>{SITE.email}</a>
+      <button type="button" class="inquiry-form__copy" data-copy-email={SITE.email}>
+        {copy.copyBtn}
+      </button>
+    </div>
+  </div>
+  <p class="inquiry-form__status" data-status role="status" aria-live="polite"></p>
+</form>
+
+<script is:inline define:vars={{ formId, endpoint, copy, subjectTemplate }}>
+  (() => {
+    const form = document.getElementById(formId);
+    if (!form) return;
+    const status = form.querySelector('[data-status]');
+    const copyBtn = form.querySelector('[data-copy-email]');
+
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        const email = copyBtn.getAttribute('data-copy-email') || '';
+        try {
+          await navigator.clipboard.writeText(email);
+          const prev = copyBtn.textContent;
+          copyBtn.textContent = copy.copied;
+          setTimeout(() => { copyBtn.textContent = prev; }, 1800);
+        } catch (err) {
+          window.location.href = 'mailto:' + email;
+        }
+      });
+    }
+
+    const setStatus = (msg, kind) => {
+      if (!status) return;
+      status.textContent = msg;
+      status.dataset.kind = kind || '';
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (form.dataset.busy === '1') return;
+
+      const name = form.name.value.trim();
+      const contact = form.contact.value.trim();
+      const domain = form.domain.value;
+      const message = form.message.value.trim();
+
+      if (!name) { setStatus(copy.errName, 'error'); form.name.focus(); return; }
+      if (contact.length < 3) { setStatus(copy.errContact, 'error'); form.contact.focus(); return; }
+      if (message.length < 8) { setStatus(copy.errShort, 'error'); form.message.focus(); return; }
+
+      form.dataset.busy = '1';
+      const btn = form.querySelector('.inquiry-form__submit');
+      const original = btn.textContent;
+      btn.textContent = copy.sending;
+      setStatus('', '');
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            name,
+            contact,
+            domain,
+            message,
+            source_page: window.location.href,
+            _subject: subjectTemplate.replace('{domain}', domain).replace('{name}', name),
+            _template: 'table',
+            _captcha: 'false',
+          }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && (data.success === true || data.success === 'true')) {
+          form.reset();
+          setStatus(copy.ok, 'ok');
+        } else {
+          const msg = (data && data.message) || '';
+          setStatus(msg.includes('Activation') ? copy.errActivation : copy.errSend, 'error');
+        }
+      } catch (err) {
+        setStatus(copy.errNet, 'error');
+      } finally {
+        form.dataset.busy = '0';
+        btn.textContent = original;
+      }
+    });
+  })();
+</script>
+
+<style>
+  .inquiry-form {
+    font-family: var(--font-sans);
+    margin: 0;
+  }
+
+  .inquiry-form__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem;
+  }
+
+  @media (max-width: 580px) {
+    .inquiry-form__grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .inquiry-form__field {
+    display: block;
+    margin-bottom: 0.9rem;
+  }
+
+  .inquiry-form__label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .inquiry-form__input {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: var(--font-sans);
+    font-size: max(16px, 0.92rem);
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0.62rem 0.78rem;
+    transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+  }
+
+  .inquiry-form__input::placeholder {
+    color: var(--faint);
+  }
+
+  .inquiry-form__input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .inquiry-form__textarea {
+    resize: vertical;
+    min-height: 5.5rem;
+    line-height: 1.55;
+  }
+
+  .inquiry-form__honey {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .inquiry-form__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 0.4rem;
+  }
+
+  .inquiry-form__submit {
+    font-family: var(--font-sans);
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--bg);
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    padding: 0.75rem 1.5rem;
+    cursor: pointer;
+    min-height: 44px;
+    transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
+  }
+
+  .inquiry-form__submit:hover {
+    opacity: 0.88;
+  }
+
+  .inquiry-form__direct {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .inquiry-form__direct a {
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+  }
+
+  .inquiry-form__copy {
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: none;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    color: var(--muted);
+    padding: 0.25rem 0.65rem;
+    cursor: pointer;
+    transition: border-color 0.18s var(--ease), color 0.18s var(--ease);
+  }
+
+  .inquiry-form__copy:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .inquiry-form__status {
+    font-size: 0.84rem;
+    margin: 0.8rem 0 0;
+    min-height: 1.2em;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .inquiry-form__status[data-kind='ok'] {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .inquiry-form__status[data-kind='error'] {
+    color: var(--accent-soft);
+  }
+</style>

@@ -10,9 +10,11 @@ export const SITE = {
   taglineZh: '关于电磁、电源、硅光与 AI 硬件确定性仿真验证的工程日志。',
   description: 'Engineering notes on electromagnetics, power, photonics, and deterministic simulation guardrails for AI hardware.',
   author: 'Maxwell',
-  // 对外联系邮箱：专门注册用于公开场合，与个人邮箱隔离。
-  // 个人邮箱不出现在站点的任何位置，也不要写进注释或提交信息。
-  email: 'fiercemanmax@outlook.com',
+  // 对外联系邮箱（与 PhyHarness 开源仓库保持一致）
+  email: 'foxmax025424@gmail.com',
+  githubRepo: 'https://github.com/Fierceman26/PhyHarness',
+  demoUrl: 'https://github.com/Fierceman26/PhyHarness/tree/main/demo',
+  xUrl: 'https://x.com/maxweller99',
   // 顶部 issue 编号：杂志感装饰，每次构建按当前日期生成
   // 你也可以手动改成固定值
   locale: 'en',
@@ -21,9 +23,9 @@ export const SITE = {
 export const NAV = [
   { label: 'Writing', href: '/posts/' },
   { label: 'Sections', href: '/categories/' },
-  { label: 'Tags', href: '/tags/' },
+  { label: 'Labs', href: '/labs/' },
+  { label: 'Services', href: '/services/' },
   { label: 'About', href: '/about/' },
-  { label: 'RSS', href: '/rss.xml' },
 ] as const;
 
 // 固定栏目（杂志的"Section"概念）—— 在首页栏目卡片和分类页都用这套元数据
