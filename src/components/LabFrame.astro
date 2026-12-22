@@ -1,6 +1,8 @@
 ---
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { useLocale } from '~/i18n/routing';
 
 interface Props {
   src: string;
@@ -8,7 +10,9 @@ interface Props {
   height?: number;
 }
 
-const { src, title, height = 420 } = Astro.props;
+const { src, title, height = 640 } = Astro.props;
+const locale = useLocale(Astro.currentLocale, Astro.url.pathname);
+const isZh = locale === 'zh';
 
 // 交互附件只允许嵌在无同源权限的 srcdoc 里。public/ 上不放这份 HTML，
 // 避免读者直接打开时脚本跑在站点源上。
@@ -18,8 +22,8 @@ if (typeof title !== 'string' || !title.trim() || /[<>]/.test(title)) {
 if (!/^\/lab\/[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*\.html$/.test(src)) {
   throw new Error(`LabFrame src is not a sandboxed lab path: ${src}`);
 }
-if (typeof height !== 'number' || !Number.isFinite(height) || height < 160 || height > 960) {
-  throw new Error('LabFrame height must be a number from 160 to 960');
+if (typeof height !== 'number' || !Number.isFinite(height) || height < 160 || height > 2400) {
+  throw new Error('LabFrame height must be a number from 160 to 2400');
 }
 
 const rel = src.slice('/lab/'.length);
@@ -32,32 +36,330 @@ if (relToRoot.startsWith('..') || path.isAbsolute(relToRoot)) {
 if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
   throw new Error(`LabFrame file is missing: ${src}`);
 }
-if (fs.statSync(file).size > 100_000) {
+if (fs.statSync(file).size > 150_000) {
   throw new Error('LabFrame file is too large');
 }
-const html = fs.readFileSync(file, 'utf8');
-if (/<\/iframe/i.test(html) || /<script\b[^>]*\bsrc\s*=/i.test(html) || /javascript\s*:/i.test(html)) {
+const rawHtml = fs.readFileSync(file, 'utf8');
+if (/<\/iframe/i.test(rawHtml) || /<script\b[^>]*\bsrc\s*=/i.test(rawHtml) || /javascript\s*:/i.test(rawHtml)) {
   throw new Error('LabFrame refused an unsafe lab file');
 }
+
+const labId = `lab-${crypto.createHash('sha1').update(`${src}|${title}|${locale}`).digest('hex').slice(0, 10)}`;
+
+// 注入轻量级高度自适应与主题同步桥（保持 sandbox="allow-scripts" 零同源权限不变）
+const bridgeScript = `<script>(function(){var ID=${JSON.stringify(labId)};var last=0;function measure(){var root=document.querySelector('.widget-container,.wrap,#rf-arch-viz-root')||document.body;if(!root)return 0;var r=root.getBoundingClientRect();var h=Math.ceil(Math.max(root.scrollHeight,r.height+Math.max(0,r.top),document.body?document.body.scrollHeight:0));return h;}function send(force){try{var h=measure();if(h>120&&(force||Math.abs(h-last)>2)){last=h;window.parent.postMessage({type:'phyharness-lab-resize',id:ID,height:h},'*');}}catch(e){}}window.addEventListener('message',function(e){var d=e&&e.data;if(!d)return;if(d.type==='phyharness-lab-ping'&&d.id===ID){send(true);}if(d.type==='phyharness-lab-theme'&&d.theme){try{window.postMessage({type:'set-theme',theme:d.theme},'*');}catch(err){}setTimeout(function(){send(true);},60);}});if(typeof ResizeObserver!=='undefined'){var ro=new ResizeObserver(function(){send(false);});window.addEventListener('DOMContentLoaded',function(){var target=document.querySelector('.widget-container,.wrap,#rf-arch-viz-root')||document.body;if(target)ro.observe(target);send(true);});}window.addEventListener('load',function(){send(true);setTimeout(function(){send(true);},200);setTimeout(function(){send(true);},600);});window.addEventListener('resize',function(){setTimeout(function(){send(true);},80);});if(document.readyState!=='loading'){setTimeout(function(){send(true);},50);}})();</script>`;
+
+const html = /<\/body>/i.test(rawHtml)
+  ? rawHtml.replace(/<\/body>/i, `${bridgeScript}\n</body>`)
+  : `${rawHtml}\n${bridgeScript}`;
+
+const badge = isZh ? '交互物理实验室' : 'Interactive Lab';
+const hint = isZh ? '可直接拖动参数或点击切换实时演算' : 'Drag controls or switch tabs to interact live';
+const resetLabel = isZh ? '重置' : 'Reset';
+const expandLabel = isZh ? '放大查看' : 'Expand';
+const closeLabel = isZh ? '退出放大' : 'Close';
 ---
 
-<iframe
-  class="lab-frame"
-  title={title}
-  sandbox="allow-scripts"
-  referrerpolicy="no-referrer"
-  loading="lazy"
-  height={height}
-  srcdoc={html}
-></iframe>
+<figure class="lab-wrap" data-lab-wrap={labId}>
+  <figcaption class="lab-bar">
+    <div class="lab-bar__left">
+      <span class="lab-bar__badge">
+        <span class="lab-bar__dot" aria-hidden="true"></span>
+        {badge}
+      </span>
+      <span class="lab-bar__title">{title}</span>
+      <span class="lab-bar__hint">{hint}</span>
+    </div>
+    <div class="lab-bar__actions">
+      <button type="button" class="lab-bar__btn" data-lab-reset title={resetLabel}>
+        {resetLabel}
+      </button>
+      <button
+        type="button"
+        class="lab-bar__btn lab-bar__btn--expand"
+        data-lab-expand
+        data-label-expand={expandLabel}
+        data-label-close={closeLabel}
+        aria-expanded="false"
+      >
+        {expandLabel}
+      </button>
+    </div>
+  </figcaption>
+  <iframe
+    class="lab-frame"
+    data-lab-id={labId}
+    title={title}
+    sandbox="allow-scripts"
+    referrerpolicy="no-referrer"
+    loading="lazy"
+    height={height}
+    style={`height: ${height}px;`}
+    srcdoc={html}
+  ></iframe>
+</figure>
+
+<script is:inline>
+  (() => {
+    if (window.__phyharnessLabManager) return;
+    window.__phyharnessLabManager = true;
+
+    const getTheme = () => {
+      const explicit = document.documentElement.getAttribute('data-theme');
+      if (explicit === 'dark' || explicit === 'light') return explicit;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    };
+
+    const syncThemeToFrame = (iframe) => {
+      try {
+        iframe.contentWindow && iframe.contentWindow.postMessage({ type: 'phyharness-lab-theme', theme: getTheme() }, '*');
+      } catch (e) { /* ignore */ }
+    };
+
+    const pingFrame = (iframe) => {
+      const id = iframe.getAttribute('data-lab-id');
+      if (!id) return;
+      try {
+        iframe.contentWindow && iframe.contentWindow.postMessage({ type: 'phyharness-lab-ping', id }, '*');
+      } catch (e) { /* ignore */ }
+    };
+
+    window.addEventListener('message', (event) => {
+      const data = event && event.data;
+      if (!data || data.type !== 'phyharness-lab-resize' || typeof data.id !== 'string') return;
+      const h = Number(data.height);
+      if (!Number.isFinite(h) || h < 120) return;
+
+      const iframe = document.querySelector(`iframe.lab-frame[data-lab-id="${CSS.escape(data.id)}"]`);
+      if (!iframe || event.source !== iframe.contentWindow) return;
+      const wrap = iframe.closest('.lab-wrap');
+      if (wrap && wrap.classList.contains('is-expanded')) return;
+
+      const clamped = Math.max(240, Math.min(2600, Math.ceil(h) + 12));
+      iframe.style.height = `${clamped}px`;
+      iframe.setAttribute('height', String(clamped));
+    });
+
+    const bindAll = () => {
+      document.querySelectorAll('.lab-wrap').forEach((wrap) => {
+        if (wrap.dataset.bound === '1') return;
+        wrap.dataset.bound = '1';
+
+        const iframe = wrap.querySelector('iframe.lab-frame');
+        const resetBtn = wrap.querySelector('[data-lab-reset]');
+        const expandBtn = wrap.querySelector('[data-lab-expand]');
+        if (!iframe) return;
+
+        iframe.addEventListener('load', () => {
+          syncThemeToFrame(iframe);
+          pingFrame(iframe);
+        });
+
+        // 若嵌入在 <details> 抽屉里，展开时主动触发一次重测
+        const drawer = wrap.closest('details');
+        if (drawer) {
+          drawer.addEventListener('toggle', () => {
+            if (drawer.open) {
+              setTimeout(() => { syncThemeToFrame(iframe); pingFrame(iframe); }, 100);
+              setTimeout(() => pingFrame(iframe), 350);
+            }
+          });
+        }
+
+        if (resetBtn) {
+          resetBtn.addEventListener('click', () => {
+            const raw = iframe.getAttribute('srcdoc');
+            if (raw) {
+              iframe.setAttribute('srcdoc', raw);
+            }
+          });
+        }
+
+        if (expandBtn) {
+          const toggleExpand = (forceClose) => {
+            const willExpand = forceClose ? false : !wrap.classList.contains('is-expanded');
+            wrap.classList.toggle('is-expanded', willExpand);
+            document.documentElement.classList.toggle('has-expanded-lab', willExpand);
+            expandBtn.setAttribute('aria-expanded', willExpand ? 'true' : 'false');
+            expandBtn.textContent = willExpand
+              ? (expandBtn.getAttribute('data-label-close') || 'Close')
+              : (expandBtn.getAttribute('data-label-expand') || 'Expand');
+            if (!willExpand) {
+              setTimeout(() => pingFrame(iframe), 120);
+            }
+          };
+
+          expandBtn.addEventListener('click', () => toggleExpand(false));
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && wrap.classList.contains('is-expanded')) {
+              toggleExpand(true);
+            }
+          });
+        }
+      });
+    };
+
+    // 监听全站暗色/浅色切换并同步到所有交互实验
+    const themeObserver = new MutationObserver(() => {
+      document.querySelectorAll('iframe.lab-frame').forEach(syncThemeToFrame);
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bindAll);
+    } else {
+      bindAll();
+    }
+  })();
+</script>
 
 <style>
+  .lab-wrap {
+    position: relative;
+    z-index: 5;
+    margin: 2rem 0 1.6rem;
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--accent);
+    border-radius: 6px;
+    background: var(--bg);
+    overflow: hidden;
+    box-shadow: 0 10px 30px -24px rgba(0, 0, 0, 0.28);
+  }
+
+  /* 在窄正文列(.prose 680px)里桌面端优雅展宽至 900px，避免多栏交互波形被压扁截断 */
+  @media (min-width: 980px) {
+    :global(.prose) .lab-wrap {
+      width: 900px;
+      margin-left: 50%;
+      transform: translateX(-50%);
+    }
+  }
+
+  .lab-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    flex-wrap: wrap;
+    padding: 0.65rem 1rem;
+    background: var(--bg-elev);
+    border-bottom: 1px solid var(--rule);
+    text-align: left !important;
+    margin: 0 !important;
+  }
+
+  .lab-bar__left {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem 0.75rem;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .lab-bar__badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--font-sans);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--rule));
+    border-radius: 999px;
+    padding: 0.2rem 0.6rem;
+    white-space: nowrap;
+  }
+
+  .lab-bar__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .lab-bar__title {
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: 0;
+  }
+
+  .lab-bar__hint {
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0;
+  }
+
+  .lab-bar__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-left: auto;
+  }
+
+  .lab-bar__btn {
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0.3rem 0.65rem;
+    cursor: pointer;
+    transition: border-color 0.18s var(--ease), color 0.18s var(--ease);
+  }
+
+  .lab-bar__btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
   .lab-frame {
     display: block;
     width: 100%;
-    margin: 1.8rem 0 1.2rem;
-    border: 1px solid var(--rule);
-    border-radius: 4px;
-    background: var(--bg-elev);
+    margin: 0;
+    border: 0;
+    background: var(--bg);
+    transition: height 0.18s var(--ease);
+  }
+
+  /* 全屏放大模式 */
+  .lab-wrap.is-expanded {
+    position: fixed;
+    inset: 1rem;
+    z-index: 200;
+    width: auto !important;
+    margin: 0 !important;
+    transform: none !important;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+  }
+
+  .lab-wrap.is-expanded .lab-frame {
+    flex: 1;
+    height: 100% !important;
+  }
+
+  :global(html.has-expanded-lab) {
+    overflow: hidden;
+  }
+
+  @media (max-width: 640px) {
+    .lab-bar__hint {
+      display: none;
+    }
+    .lab-wrap.is-expanded {
+      inset: 0.35rem;
+    }
   }
 </style>

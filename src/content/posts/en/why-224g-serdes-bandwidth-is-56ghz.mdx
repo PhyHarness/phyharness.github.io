@@ -113,7 +113,7 @@ Together they yield <em>f</em><sub>s</sub> = <em>R</em><sub>s</sub> (112 GSps = 
 
 In the interactive lab below, drag the channel cutoff bandwidth <em>B</em> yourself to watch the sinc tails cross zero cleanly at 1 UI when <em>B</em> = 56 GHz — and watch severe ISI erupt immediately once <em>B</em> drifts away (for example down to 35 GHz):
 
-<LabFrame src="/lab/why-224g-serdes-bandwidth-is-56ghz/nyquist-criterion.html" title="Nyquist First Criterion Interactive Simulator" />
+<LabFrame src="/lab/why-224g-serdes-bandwidth-is-56ghz/nyquist-criterion.html" title="Nyquist First Criterion Interactive Simulator" height={780} />
 
 ## 4. Practical Sign-Off: How High Should 3D EM Extraction Go for a 224G Channel?
 
@@ -143,6 +143,6 @@ Walking up that spectral envelope reveals four clear engineering landmarks:
 
 In the full simulation lab below, switch bit patterns and drag the EM extraction cutoff (<em>f</em><sub>max</sub>) slider to compare time-domain edges, 112 GSps sample points, spectral energy capture, and PAM4 three-eye diagrams across 56 GHz, 112 GHz, 168 GHz, and 224 GHz:
 
-<LabFrame src="/lab/why-224g-serdes-bandwidth-is-56ghz/pam4-joint-lab.html" title="224 Gbps PAM4 Time- and Frequency-Domain Joint Simulation Lab" />
+<LabFrame src="/lab/why-224g-serdes-bandwidth-is-56ghz/pam4-joint-lab.html" title="224 Gbps PAM4 Time- and Frequency-Domain Joint Simulation Lab" height={1040} />
 
 Crossing from RF into ultra-high-speed digital means shifting from narrowband energy transfer around a carrier to ultra-wideband time-domain pulse fidelity from DC up to Nyquist. Keep the conversion chain in mind — 224 Gbps (bit rate) → 112 GBaud (symbol rate / ADC sample rate) → 56 GHz (Nyquist physical bandwidth) → 112–168 GHz (EM extraction ceiling) — and every boundary question between RF and high-speed digital falls into place.

@@ -113,7 +113,7 @@ draft: false
 
 在下面的交互实验室中，你可以亲自拖动物理通道截止带宽 <em>B</em>，观察当 <em>B</em> = 56 GHz 时 sinc 脉冲拖尾如何在 1 UI 采样点处精准过零；而一旦 <em>B</em> 偏离 56 GHz（例如降到 35 GHz），相邻符号就会瞬间发生严重的码间串扰（ISI）：
 
-<LabFrame src="/lab/why-224g-serdes-bandwidth-is-56ghz/nyquist-criterion.html" title="奈奎斯特第一准则仿真器" />
+<LabFrame src="/lab/why-224g-serdes-bandwidth-is-56ghz/nyquist-criterion.html" title="奈奎斯特第一准则仿真器" height={780} />
 
 ## 四、落地实战：224G 通道的 3D 电磁仿真（EM）到底要提取到多少 GHz？
 
@@ -143,6 +143,6 @@ draft: false
 
 在下方全景仿真实验室中，你可以切换码型、拖动 EM 提取截止频率 (<em>f</em><sub>max</sub>) 滑块，对比在 56 GHz、112 GHz、168 GHz 和 224 GHz 四个关键截断频率下，时域波形边沿、112 GSps 采样点、频谱能量占比以及 PAM4 三眼图的实时变化：
 
-<LabFrame src="/lab/why-224g-serdes-bandwidth-is-56ghz/pam4-joint-lab.html" title="224 Gbps PAM4 信号时频域联合仿真实验室" />
+<LabFrame src="/lab/why-224g-serdes-bandwidth-is-56ghz/pam4-joint-lab.html" title="224 Gbps PAM4 信号时频域联合仿真实验室" height={1040} />
 
 从高频跨越到超高速数字，本质上是从「关注载波中心附近的窄带能量传输」，切换到「关注从 DC 到奈奎斯特频率的超宽带时域脉冲保真度」。记住 224 Gbps（比特率）→ 112 GBaud（波特率 / ADC 采样率）→ 56 GHz（奈奎斯特物理带宽）→ 112~168 GHz（EM 仿真提取上限）这条换算链，所有高频与高速的边界问题都能迎刃而解。
