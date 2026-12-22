@@ -9,7 +9,7 @@ export const SITE = {
   // 中文副标题，鼠标 hover 显示
   taglineZh: '关于电磁、电源、硅光与 AI 硬件确定性仿真验证的工程日志。',
   description: 'Engineering notes on electromagnetics, power, photonics, and deterministic simulation guardrails for AI hardware.',
-  author: 'LM',
+  author: 'Maxwell',
   // 对外联系邮箱：专门注册用于公开场合，与个人邮箱隔离。
   // 个人邮箱不出现在站点的任何位置，也不要写进注释或提交信息。
   email: 'fiercemanmax@outlook.com',
