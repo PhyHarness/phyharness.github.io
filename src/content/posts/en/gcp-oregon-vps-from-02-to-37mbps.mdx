@@ -1,0 +1,97 @@
+---
+title: "Tuning a GCP Free-Tier VPS from 0.19 Mbps to 37.5 Mbps: Billing, Protocols, and Leak Prevention"
+description: "Following a 'forever free' Oregon e2-micro guide runs straight into two walls: IPv4 billing surprises and a 0.19 Mbps evening transpacific bottleneck. Here are the real costs, congestion-control benchmarks, and clean split-tunneling with DNS leak prevention."
+pubDate: 2026-11-27
+tags: ["GCP", "VPS", "Hysteria2", "BBR", "Clash", "DNS"]
+category: "gezhi"
+featured: false
+draft: false
+---
+
+Follow a typical "forever free" Google Cloud Oregon VPS tutorial and you will usually hit two walls in quick succession:
+
+- **The billing illusion:** tutorials claim "free-tier e2-micro + attached external IP on a running VM = zero cost forever." Check the current pricing table and you will find Google Cloud stopped waiving external IPv4 charges some time ago.
+- **The throughput cliff:** from the VPS itself, North American speed tests easily clear 170+ Mbps, yet a direct single-thread download from mainland China during evening peak hours collapses to **0.19 Mbps**—barely enough to buffer a slideshow, let alone 1080p video.
+
+Here is the conclusion up front: on **Standard Network Tier (200 GiB/month free egress)**, combining **persistent BBR + socket buffer tuning** with **coexisting Hysteria2 (UDP 443 + port hopping) and VLESS+REALITY** lifted measured evening-peak single-thread throughput from **0.19 Mbps** to **37.56 Mbps** (nearly a 200x gain) with zero third-party relays. Paired with client-side split tunneling and DNS leak protection, a low-cost dedicated VPS runs both fast and clean.
+
+Below is the breakdown across four layers: billing, transport performance, routing and leak prevention, and IP reputation.
+
+## 1. The real bill: what is free and what always costs money
+
+Provision an `e2-micro` instance (2 shared vCPUs / 1 GB RAM) in `us-west1` (Oregon) with a `30 GB` Standard Persistent Disk and switch the network tier to **Standard Tier** (do not leave it on the default Premium Tier). Compute, disk, and **200 GiB of outbound egress per calendar month** genuinely fall inside the free tier.
+
+Only one item catches people who follow outdated guides: **the external IPv4 address**.
+
+- Under current billing rules, an external IPv4 attached to a running VM (whether ephemeral or static) is billed at **$0.005/hour**—about **$3.60–$3.72/month** running continuously.
+- New accounts receive a 90-day / $300 trial credit that absorbs this charge automatically without billing your card. When the trial ends and you upgrade to a paid billing account (upgrading itself costs $0 and preserves remaining credits), the free-tier compute, disk, and 200 GiB monthly egress remain valid indefinitely; the only recurring baseline cost is that IPv4 fee (~$3.60–$3.72/month, or roughly ¥26/month).
+- Because a static IP attached to a running VM costs the exact same as an ephemeral one, promote the current address to a **static external IP** so reboots do not rotate it. Keep one hard rule in mind: **never stop the VM while leaving a static IP unattached and unreleased**—an idle static IP doubles to **$0.01/hour**.
+
+For context, 4K video consumes roughly 10–15 GB/hour. Set a $5 or $10 monthly email alert under Billing → Budgets & Alerts in the GCP console so you never drift past the 200 GiB ceiling unnoticed.
+
+## 2. Why a fresh setup crawls at 0.19 Mbps: the transpacific bottleneck
+
+Running a speed test from the VPS to a North American server hits 176 Mbps, which proves the bottleneck is neither `e2-micro` CPU nor datacenter egress—it is the **evening-peak transpacific public internet path** back to China.
+
+Standard Tier uses regular public hot-potato routing. Round-trip latency between mainland China and the US West Coast sits around 160–190 ms, and evening international links routinely see 1%–5% packet loss. Under high RTT plus light-to-moderate loss, traditional TCP congestion control (especially the default CUBIC) treats every lost packet as severe congestion, repeatedly halving the congestion window until throughput collapses.
+
+Following a strict baseline → change-one-thing → retest protocol during the same evening peak window on a 25 MB download yields a clear comparison:
+
+| Stage | Transport & Congestion Control | Time to First Byte (TTFB) | Evening-Peak Single-Thread |
+| --- | --- | --- | --- |
+| Initial baseline | VLESS + REALITY + TCP CUBIC | — | ~0.19 Mbps |
+| Temporary algorithm switch | VLESS + REALITY + temporary BBR | — | 0.64–1.55 Mbps |
+| Kernel tuning | VLESS + REALITY + persistent BBR + 16 MB buffers | 1.61 s | 1.71 Mbps |
+| Switch to QUIC | Hysteria2 (single UDP 443 port) | 0.71 s | 34.94 Mbps |
+| Add port hopping | Hysteria2 (UDP 20000–50000 DNAT to 443) | 0.48 s | 37.56 Mbps |
+
+The numbers tell the story plainly:
+
+### BBR helps, but cannot break TCP's structural ceiling
+
+Switching congestion control from CUBIC to BBR delivers a 5–9x jump. Persisting `fq` + `bbr` under `/etc/sysctl.d/`, raising TCP/UDP send/receive buffer caps to `16 MB`, disabling `tcp_slow_start_after_idle = 0`, and enabling `tcp_mtu_probing = 1` makes TCP noticeably steadier. Even so, under evening packet loss, single-thread TCP still hovers around 1.7 Mbps—an order of magnitude short of smooth 4K playback.
+
+### Hysteria2 + UDP port hopping breaks the bottleneck
+
+Hysteria2 runs over UDP/QUIC with **Brutal congestion control**. Instead of backing off sharply on every dropped packet, it paces up to your configured bandwidth cap and proactively retransmits in proportion to measured loss, saturating the link's actual usable capacity.
+
+To avoid ISP QoS throttling sustained high-volume flows on a **single UDP port**, redirect `UDP 20000:50000` to `443` on the server using `iptables` (wrapped in a systemd oneshot unit so it survives reboots) and set `ports: 20000-50000` on the client to rotate ports periodically. Measured single-thread throughput stabilizes at **37.56 Mbps**, with TTFB down to **0.48 s**.
+
+Better yet, Hysteria2 listens on `UDP 443`, coexisting with Xray (`VLESS + REALITY` on `TCP 443`) with **zero port conflict**. Use Hysteria2 as your daily driver and keep REALITY as a one-click fallback on public Wi-Fi networks that block UDP. On the GCP firewall, only `TCP 443` and `UDP 443, 20000-50000` need to be exposed publicly; lock SSH down to Google IAP only.
+
+### A note on chained relay failure
+
+During testing, chaining a third-party transit node via `dialer-proxy` into our self-hosted VLESS + REALITY server failed every handshake with `REALITY authentication failed`. The root cause: the upstream relay had TLS SNI sniffing and destination rewriting enabled, forwarding REALITY's camouflaged SNI straight to the real target domain instead of our VPS. Once direct Hysteria2 cleared 37+ Mbps on its own, dropping third-party relays altogether yielded a cleaner architecture with zero external dependencies.
+
+## 3. Client split tunneling, TUN mode, and DNS leak prevention
+
+Once the server is fast, running the client in "global proxy" mode is a mistake: domestic traffic takes an unnecessary Pacific detour, and OS updates or cloud drives will burn through the 200 GiB monthly egress allowance in no time.
+
+### Understanding TUN mode: traffic sorter, not global proxy
+
+A common worry is that enabling a virtual TUN adapter will route local WeChat messages and domestic sites through the US.
+
+It will not. A standard system proxy is merely a hint that browsers honor while terminals (PowerShell, git, Python) and many desktop apps ignore. **TUN mode** creates a virtual network interface at the OS level so all application traffic enters the client's routing engine first, where rules decide where each connection goes:
+
+- **Direct (`DIRECT`):** LAN subnets, `GEOSITE,cn`, `GEOIP,CN`, plus high-bandwidth background updates (**Apple, Microsoft / Windows Update, Steam China**) go straight out over local broadband—not 1 byte touches the VPS.
+- **Proxy (`PROXY`):** AI services and commonly blocked overseas domains (`GEOSITE,gfw`, Google, YouTube, GitHub, etc.) go through Hysteria2.
+- **Fallback (`FINAL`):** defaults to `DIRECT` ("local unless blocked"). If an obscure overseas site fails to load, flip that rule group to `PROXY` on demand.
+
+On mobile (such as Shadowrocket on iOS), the client already runs on Apple's NetworkExtension virtual interface—enabling it gives system-wide TUN handling automatically; set Global Routing to "Config" for clean split tunneling.
+
+### DNS leak prevention and disabling IPv6
+
+Even if HTTP traffic routes through the VPS, mixing domestic DoH resolvers (Alibaba, Tencent) and overseas resolvers in the same concurrent `nameserver` pool causes leaks: because domestic resolvers answer faster, overseas domains end up resolved by domestic ISPs or public resolvers, inviting DNS poisoning or poor CDN placement.
+
+The clean fix in Mihomo / Clash Verge's global DNS override is enabling `respect-rules: true`, removing the host ISP's `system` DNS, and splitting resolution into two pools:
+
+- `nameserver-policy` maps `geosite:cn,private,apple-cn,microsoft@cn,steam@cn` to Alibaba / Tencent DoH so domestic CDNs resolve accurately and instantaneously.
+- Default `nameserver` keeps only `https://dns.google/dns-query` and `https://cloudflare-dns.com/dns-query`, with explicit rules at the top routing both resolver domains through `PROXY` so every overseas DNS lookup travels encrypted over the VPS.
+
+Finally, **disable IPv6** in both desktop Clash Verge and mobile clients so switching onto an IPv6-enabled hotspot or broadband line never leaks traffic around the IPv4 proxy.
+
+## 4. A realistic take on IP reputation
+
+Compared with shared public proxy services, the real advantage of a self-hosted VPS is a **fixed, single-tenant egress address**: you are not sharing an exit IP with hundreds of strangers, nor bouncing across three countries in a single afternoon.
+
+Still, stay clear-eyed: a Google Cloud IP is a standard **cloud datacenter IP** (explicitly flagged `hosting: true` in IP intelligence databases), not a residential broadband address. A static IP, clean split tunneling, DNS leak protection, and disabled IPv6 keep your network path clean, leak-free, and stable—they are not a silver bullet against strict platform risk controls. For steady, long-term developer usage, calling official managed APIs (such as Vertex AI) straight from the same GCP account is usually far simpler than wrestling with consumer-account anti-abuse checks.

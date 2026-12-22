@@ -1,0 +1,39 @@
+---
+title: "Resuming a Chat After a Year: AI Stores Your Transcript, Not Your KV Cache"
+description: "Picking up an AI conversation after two weeks or a year never triggers a cache hit. A breakdown of chat history versus KV Cache, the real lifecycle of Prompt Caching, and why providers recompute instead of storing cache long-term."
+pubDate: 2026-11-28
+tags: ["KV Cache", "Prompt Caching", "LLM Inference", "AI"]
+category: "gezhi"
+featured: false
+draft: false
+---
+
+If you leave an AI conversation idle for two weeks—or a year—and come back to continue it, **no cache hit occurs**. Neither Google nor any other AI provider keeps an inference cache sitting around for you over the long term.
+
+It feels like the cache might still be there because the UX is seamless, which makes it easy to conflate **storing chat history** with **storing the inference cache (KV Cache)**. Underneath, the two occupy completely different classes of infrastructure:
+
+| Dimension | Chat History (Plain Text) | Inference Cache (KV Cache) |
+| :--- | :--- | :--- |
+| **What it actually is** | The text of your conversation with the model | Massive numerical matrices computed after the model "reads" the context |
+| **How large it is** | Tiny. A 100,000-character conversation is only a few hundred KB—smaller than a phone photo | Huge. Those same 100,000 characters expand to hundreds of MB or even tens of GB |
+| **Where it lives** | Cheap general-purpose databases / cloud disk storage | Expensive GPU/TPU high-bandwidth memory (HBM), host RAM, or fast NVMe |
+| **Retention time** | Years, at essentially zero cost, unless you delete it | **Usually a few minutes to an hour** |
+
+## How the cache lifecycle actually works
+
+Inside a provider's inference cluster, Prompt Caching is strictly governed by **TTL (Time to Live)** and **LRU (Least Recently Used eviction)**:
+
+* **Within a few minutes (hot cache):** While you are actively going back and forth, the conversation's KV Cache stays resident in GPU/TPU HBM or fast host memory. Your next message hits the cache directly, skipping redundant reading compute and returning quickly.
+* **Tens of minutes to a few hours (warm cache / immediate eviction):** Mainstream automatic caching systems—such as the implicit caches used by Gemini, OpenAI, and Anthropic—typically keep entries alive for **5 minutes to 1 hour**. Some providers offload momentarily idle caches to cheaper server RAM or local SSDs to extend their lifetime, but the moment cluster load rises, idle caches are evicted immediately to make room for active traffic.
+* **Weeks or a year later (long gone, full recomputation):** The cache has vanished completely. When you reopen that old thread and send a message, the backend does something entirely mundane: it pulls your plain-text transcript from a cheap database, appends your new prompt, and feeds the whole sequence back to the model. The model runs a full **Prefill** pass from scratch, builds a fresh KV Cache, and generates the reply.
+
+The only difference you might notice is that time-to-first-token on that first resumed message takes a few seconds longer than usual.
+
+## Why providers never store KV Cache long-term
+
+Beyond the obvious storage bill, two engineering and economic realities make long-term retention a non-starter:
+
+1. **The economics are upside down:** Most chat threads are never reopened after the day they happen. Buying petabytes of storage to retain idle KV Caches for hundreds of millions of users would cost a fortune. By contrast, when the occasional user returns six months later, letting parallel GPU/TPU compute re-read the plain text in two or three seconds uses a negligible amount of power and compute. This is a textbook case of recomputing on demand rather than storing indefinitely.
+2. **Model updates invalidate old caches outright:** A KV Cache is not a portable format; it is tightly coupled to the exact parameter weights of a specific model build. Over two weeks or a year, the underlying model—such as Gemini—has often undergone multiple updates or silent refreshes. Feeding a KV Cache from an older checkpoint into a newer model is like handing over scrambled garbage from an incompatible cipher; it cannot be reused, so preserving it serves no purpose.
+
+Even with massive infrastructure, AI providers dedicate cheap, abundant storage to your **plain-text transcripts** and reserve expensive memory strictly for **active users conversing right now**. When API developers genuinely need to hold a huge document in cache for days, providers offer paid **Explicit Caching**, billed per GB per hour—precisely because the storage cost is far too high to hand out for free to idle chats.

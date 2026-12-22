@@ -1,0 +1,61 @@
+---
+title: "Chapter 11: 0.33 nm per nm Width, 0.70 nm per nm Slab, 0.86 nm/° Sidewall"
+description: "Corresponding to Chapter 11 (Fabrication Non-Uniformity) of Silicon Photonics Design: From Devices to Systems. Sweeps width, slab thickness, sidewall angle, and pn implant overlay on the same undoped rib. Inside a resonator, 1 nm of slab shifts resonance by ~0.70 nm, 1 nm of width by ~0.33 nm, and a 10° outward tilt by 8.58 nm."
+pubDate: 2026-12-01T13:00:00
+tags: ["fabrication", "FDE", "variation"]
+category: "siph"
+featured: false
+draft: false
+---
+
+## Mapping to the textbook
+
+This note corresponds to **Chapter 11, Fabrication Non-Uniformity**, of *Silicon Photonics Design: From Devices to Systems*. The nominal rib's n<sub>eff</sub> and n<sub>g</sub> are in the [Chapter 10 parameter table](/posts/siph-ch10-library/). The phase result remains 2.04 V·cm from [Chapter 6](/posts/siph-ch6-modulator/).
+
+| Content in Chapter 11 of the textbook | This note |
+| --- | --- |
+| Waveguide width variation | Covered from 480 to 520 nm |
+| Slab thickness | Covered from 70 to 110 nm |
+| Sidewall angle | Covered with fixed top width, tilted outward from 0° to 15° |
+| Implant-to-waveguide overlay | Covered for junction offsets from −50 nm to +150 nm |
+| Which dataset tracks overlay's phase impact | Soref overlap. Modes were not re-solved at every misalignment |
+| Wafer-scale statistics and sidewall roughness scattering | Not done |
+
+Every resonance shift uses the same group index, n<sub>g</sub> = 3.93971: Δλ / λ = Δn<sub>eff</sub> / n<sub>g</sub> at λ = 1550 nm.
+
+## Width and slab thickness
+
+Sweeping rib width from 480 nm to 520 nm moves the undoped n<sub>eff</sub> from 2.550141 to 2.583784, or **8.41×10<sup>−4</sup> / nm**. Inside a resonator, 1 nm of width shifts resonance by roughly **0.33 nm**. Over the same width sweep, the depletion phase at −4 V moves only from 1.360 to 1.372 π/cm. Effective index tracks width closely, while depletion phase barely budges across ±20 nm.
+
+Sweeping slab thickness from 70 nm to 110 nm moves n<sub>eff</sub> from 2.533269 to 2.604865, or **1.79×10<sup>−3</sup> / nm**. A 1 nm change in slab thickness shifts resonance by roughly **0.70 nm**—about twice the sensitivity to width. At 90 nm, n<sub>eff</sub> is 2.567622, matching the nominal rib. Because 31.2% of the mode's |E|<sup>2</sup> sits in the slab, slab thickness moves the effective index more strongly than rib width does.
+
+## Sidewalls
+
+Top width is held fixed at 500 nm while the sidewalls tilt outward from vertical, widening the base. Angle is measured from the vertical. Because the rib stands 130 nm above the slab, each side widens at the base by 130 nm × tan(angle).
+
+The vertical polygon gives n<sub>eff</sub> = 2.567608, differing by 1.4×10<sup>−5</sup> from the original rectangular rib's 2.567622. All shifts below are referenced to this vertical polygon, not across that 1.4×10<sup>−5</sup> offset.
+
+| Tilt angle | Bottom width | n<sub>eff</sub> | Resonance shift relative to vertical |
+| --- | ---: | ---: | ---: |
+| 0° | 500 nm | 2.567608 | 0 |
+| 5° | 523 nm | 2.578657 | 4.35 nm |
+| 10° | 546 nm | 2.589407 | 8.58 nm |
+| 15° | 570 nm | 2.599851 | 12.7 nm |
+
+The 8.58 nm shift at 10° averages to roughly **0.86 nm/°**. At 5° it is 4.35 nm and at 15° it is 12.7 nm—not a strictly straight line, so quote the table rather than extrapolating one slope out to 30°. Even when the base widens to 570 nm at 15°, it still fits inside the 1.2 µm local mesh window.
+
+## Implant overlay
+
+The entire implant pattern shifts as a rigid block. Nominal junction offset remains +50 nm—the same junction as Chapter 6. The undoped TE<sub>0</sub> mode was solved again and gave n<sub>eff</sub> = 2.567622, identical to the nominal rib, confirming the mode field did not change. Phase and loss use the same Soref overlap, with carriers confined to silicon and full-space |E|<sup>2</sup> in the denominator.
+
+At +50 nm, this gives 6.835 dB/cm loss at 0 V and 1.368 π/cm phase at −4 V, matching Chapter 6's Round-1 overlap table entry for entry. This step checks convention consistency; it is not a second Vπ. The piecewise-doped re-solve's **2.04 V·cm** remains the phase result.
+
+| Junction offset | 0 V loss | −4 V phase |
+| --- | ---: | ---: |
+| −50 nm | 6.56 dB/cm | 1.282 π/cm |
+| 0 | 6.60 dB/cm | 1.382 π/cm |
+| +50 nm | 6.84 dB/cm | 1.368 π/cm |
+| +100 nm | 7.23 dB/cm | 1.245 π/cm |
+| +150 nm | 7.73 dB/cm | 1.031 π/cm |
+
+Shifting another 50 nm toward the n-side from the nominal +50 nm—landing at +100 nm—drops the −4 V phase from 1.368 to 1.245 π/cm, about 9% less. Shifting toward the waveguide center to 0 leaves phase almost unchanged while cutting 0 V loss from 6.84 to 6.60 dB/cm. This is not a line you can multiply casually by "so much per nanometer": as the junction crosses from one side of the mode peak to the other, the overlap changes asymmetrically. The heavy contact implants translate along with the whole implant mask, so this models true overlay rather than sliding only one edge of the depletion region.

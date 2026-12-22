@@ -1,0 +1,117 @@
+---
+title: "Chapter 6: Reverse Bias on a Rib — 2.04 V·cm Phase, 6.84 dB/cm Loss"
+description: "Corresponding to Chapter 6 of Silicon Photonics Design: From Devices to Systems. A lateral pn junction on a 500 nm rib with a 90 nm slab: phase from the FDE real part gives Vπ·L = 2.04 V·cm; guided-mode loss from full-space overlap gives 6.84 dB/cm at 0 V. Junction capacitance, forward PIN, heater, and an R = 10 µm all-pass ring share the same geometry."
+pubDate: 2026-12-01T08:00:00
+tags: ["modulator", "FDE", "TCAD", "ring"]
+category: "siph"
+featured: false
+draft: false
+---
+
+## Mapping to the textbook
+
+This note corresponds to **Chapter 6, Optical Modulators**, of Lukas Chrostowski and Michael Hochberg, *Silicon Photonics Design: From Devices to Systems*. The geometry follows the rib in Section 6.2 of the book, while the numbers come from rerunning FDE and drift-diffusion electrical simulations locally rather than copying the textbook's 1.6 V·cm.
+
+| Content in Chapter 6 of the textbook | This note |
+| --- | --- |
+| Reverse-biased depletion phase shift | Covered. Phase uses the real part from re-solving the mode with piecewise doping |
+| Free-carrier loss | Covered. Uses full-space overlap, and explains that the FDE imaginary part measures something else |
+| Junction capacitance and RC | Capacitance covered. Resistance uses the textbook sheet resistances, not measurements |
+| Forward injection | Covered up to 0.8 V. 1.0 V did not return |
+| Thermo-optic tuning | Covered as thermal power on a 1 cm straight rib. Metal resistance is omitted |
+| Microring modulation | Covered via open-arc κ and a circuit model. No full-ring FDTD was run |
+| Traveling-wave electrodes | Not done |
+
+Place in the series: the input grating is in [2D Uniform Grating Coupler: Why TE Polarization Is Called TM in the Solver](/posts/siph-grating-coupler/). The photodetector is next in [Chapter 7: 48.9 µm in Germanium Is Not the Length of the Detector](/posts/siph-ch7-detector/).
+
+## The rib
+
+The solver is a 2D cross-sectional FDE (`2D Z normal`). At 1550 nm, the local material lookup gives Palik silicon n = 3.476380 and Palik silica n = 1.444002.
+
+The rib is 500 nm wide and 220 nm tall, on a 90 nm slab. The abrupt junction has NA = 5×10<sup>17</sup> cm<sup>−3</sup> and ND = 3×10<sup>17</sup> cm<sup>−3</sup>, offset by 50 nm toward +x. Both p++ and n++ are 4.4×10<sup>20</sup> cm<sup>−3</sup>, placed 1 µm from the junction. At 25 °C with ni = 1×10<sup>10</sup> cm<sup>−3</sup>, the built-in voltage is 0.898 V, and the abrupt-junction depletion width at 0 V is 79.0 nm.
+
+For the undoped TE<sub>0</sub> mode: n<sub>eff</sub> = **2.567622**, TE fraction 0.9865. Of the total |E|<sup>2</sup>, 68.4% sits in silicon—37.3% in the rib and 31.2% in the slab. A central difference between 1545 nm and 1555 nm gives n<sub>g</sub> = **3.93971**.
+
+## Why phase and loss come from different numbers
+
+The first round overlapped Soref's wavelength-extended formulas onto this undoped mode. Relative to 0 V:
+
+| Reverse bias | Soref phase | Soref loss |
+| --- | ---: | ---: |
+| −1 V | 0.484 π/cm | 6.20 dB/cm |
+| −2.5 V | 0.971 π/cm | 5.55 dB/cm |
+| −4 V | 1.368 π/cm | 5.07 dB/cm |
+| −8 V | 2.133 π/cm | 4.16 dB/cm |
+
+Along this curve, reaching π over 1 cm takes −2.61 V, so Vπ·L = 2.61 V·cm. Swapping to Nedeljkovic 2011 at 1550 nm on the same mode field gives 3.14 V·cm. The textbook's 1D effective-index model is around 1.6 V·cm; that figure is not an output of this simulation.
+
+One cross-check was run at −1 V. The overlap integral predicts n<sub>eff</sub> = 2.567148; encoding the same step doping as an (n, k) material and re-solving the mode gives 2.567206, a real-part difference of 5.8×10<sup>−5</sup>. Relative to the undoped waveguide, the carrier-induced shift is −4.74×10<sup>−4</sup> from overlap versus −4.16×10<sup>−4</sup> from re-solving—roughly 12% smaller. So 2.61 V·cm is kept as the overlap-integral reference scale, not quoted as the result for this phase shifter.
+
+The second round re-solved the mode separately at five biases: 0, −1, −2, −4, and −8 V. Phase now comes from the real part:
+
+| Bias | FDE real-part phase | FDE imaginary-part loss | Round-1 overlap loss |
+| --- | ---: | ---: | ---: |
+| 0 V | 0 | 10.01 dB/cm | 6.84 dB/cm |
+| −1 V | 0.534 π/cm | 9.08 | 6.20 |
+| −2 V | 0.989 π/cm | 8.41 | 5.74 |
+| −4 V | 1.552 π/cm | 7.43 | 5.07 |
+| −8 V | 2.435 π/cm | 6.09 | 4.16 |
+
+From the real part, the bias to reach π over 1 cm is −2.04 V, giving **Vπ·L = 2.04 V·cm**. The real part of the doped mode at 0 V is 2.567165.
+
+Across all five points, the imaginary-part loss is about 1.46× the overlap loss. A third round accounted for that factor: with the same Soref absorption, taking only the |E|<sup>2</sup> inside silicon as the denominator gives 10.07 dB/cm, matching the imaginary part's 10.01 dB/cm. Changing the denominator to the full cross-section gives 6.89 dB/cm, matching Round 1's 6.84 dB/cm. The imaginary part is the average absorption over the silicon cross-section; it leaves out the fraction of the field sitting in the oxide, so it runs roughly 1/0.68 above the guided-power attenuation.
+
+The citable division of numbers is therefore:
+
+- Phase and Vπ·L: Round-2 FDE real part, **2.04 V·cm**.
+- Guided-mode loss: full-space overlap, **6.84 dB/cm** at 0 V and 5.74 dB/cm at −2 V.
+- 10.01 dB/cm: silicon-only average, not to be used for insertion loss.
+
+## Junction capacitance
+
+A 2D drift-diffusion electrical solver uses the same doping steps, letting Poisson and continuity equations form the depletion region self-consistently instead of carving an empty box out of the carriers. Temperature is 25 °C, and charge is recorded per meter of waveguide. The anode sweeps from 0 V to −8 V in 1 V steps. At every step, the holes removed on the p-side match the electrons removed on the n-side, with a ratio between 0.993 and 1.001. Capacitance is ΔQ/ΔV between adjacent bias steps, not a tangent at a single voltage point.
+
+| Interval | 2D drift-diffusion | Parallel plate ε t / Wd | Cutoff with textbook sheet resistance |
+| --- | ---: | ---: | ---: |
+| 0 → −1 V | 3.04 pF/cm | 2.37 pF/cm | 40 GHz |
+| −1 → −2 V | 2.36 pF/cm | 1.79 pF/cm | 52 GHz |
+| −3 → −4 V | 1.81 pF/cm | 1.32 pF/cm | 68 GHz |
+| −7 → −8 V | 1.36 pF/cm | 0.95 pF/cm | 92 GHz |
+
+The parallel-plate estimate uses only the 220 nm rib height. The 2D drift-diffusion result is roughly 30% to 40% higher because of fringing electric fields at the junction edges. The resistance in the cutoff frequency follows the textbook appendix sheet resistances: 2.5 / 4.0 kΩ/□ for n/p in the rib, and 6 / 10 kΩ/□ for n/p in the slab. Reverse current falls between 10<sup>−22</sup> and 10<sup>−10</sup> A/m, which is numerical noise and not treated as leakage.
+
+A 6 nm junction mesh did not return the reverse-bias sweep; the table above uses a 12 nm junction mesh and a 40 nm slab mesh. Projecting the drift-diffusion electron and hole profiles back onto the undoped TE<sub>0</sub> mode—still using full-space |E|<sup>2</sup> in the denominator—gives a 0 V loss of 6.83 dB/cm, matching 6.84 dB/cm. Along that path, the phase at −2 V is 0.91 π/cm, requiring −2.27 V to reach π over 1 cm. That serves as a carrier-overlap control check; the phase result remains 2.04 V·cm from the FDE real part.
+
+## Forward PIN and heater
+
+In forward bias, the rib body within |x| &lt; 250 nm is left unintentionally doped, with p and n remaining on either side. A sweep up to 1.0 V was requested; the solver returned up to 0.8 V.
+
+| Anode | Current for 1 cm device | Phase relative to 0 V |
+| --- | ---: | ---: |
+| 0.6 V | 0.61 µA | 0.12 π/cm |
+| 0.8 V | 1.37 mA | 1.99 π/cm |
+
+At 0.8 V, both electron and hole concentrations at the rib center are 5.13×10<sup>16</sup> cm<sup>−3</sup>. The phase shift comes from a drop in refractive index. Static doping in the two side slabs sits outside this monitor, so no waveguide loss is reported for this PIN.
+
+The heater is an aluminum strip 800 nm above the rib top, 2 µm wide and 100 nm thick. The buried oxide is 2 µm thick, and the bottom of the silicon substrate is fixed at 25 °C. Device length, heat-source length, and `norm length` are all set to 1 cm; otherwise power gets scaled by length normalization. Putting 10 mW into this aluminum segment sends 9.82 mW out through the substrate and raises the average rib cross-section temperature by **0.142 K**.
+
+Using the textbook thermo-optic coefficient dn/dT = 1.87×10<sup>−4</sup> /K multiplied by the 0.684 silicon |E|<sup>2</sup> fraction, reaching π over 1 cm requires about 0.61 K of heating, corresponding to roughly **43 mW** of thermal power. Metal resistance and contact resistance are not included, so this is not the electrical power a driver must supply.
+
+## All-pass ring on the same rib
+
+2.5D-FDTD at 1550 nm, TE polarization. Centerline radius is 10 µm, with a 300 nm edge-to-edge gap between ribs. The slab is 90 nm thick with a 2 µm half-width, remaining continuous across the gap. The simulation domain is a 90° open arc with tangential straight access leads.
+
+This yields |t| = 0.9903, |κ| = 0.1385, and |κ|<sup>2</sup> = **0.0192**, with the two powers summing to 0.9999. The full round trip uses 6.84 dB/cm: over a 62.83 µm circumference, round-trip loss is 0.043 dB, giving a field-amplitude transmission of 0.995. Since |t| is slightly smaller, the ring is mildly over-coupled and the dip does not reach zero. The group index n<sub>g</sub> comes from the undoped straight rib; bend radiation of the rib at R = 10 µm was not solved separately.
+
+| Quantity | Value |
+| --- | --- |
+| FSR | 9.71 nm |
+| Loaded linewidth | 0.0437 nm |
+| Loaded Q | 3.55×10<sup>4</sup> |
+| 0 V resonance dip | 9.75 dB |
+| Resonance shift at −2 V | 0.030 nm |
+| Transmission at 0 V dip under −2 V | −1.69 dB |
+
+The two states differ by **8.1 dB**. The reference plane sits at the coupler; 1550 nm is not claimed as a particular resonance order. How channels pack into this FSR is written up in [Chapter 13](/posts/siph-ch13-wdm/).
+
+A 1 cm single-ended Mach–Zehnder using these same numbers—ideal 50/50 splitters, reverse bias on one arm only—has 6.84 dB insertion loss at 0 V and 23.2 dB relative extinction at −2 V. The calculation is in [Chapter 9](/posts/siph-ch9-mzi/).

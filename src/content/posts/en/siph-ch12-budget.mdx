@@ -1,0 +1,42 @@
+---
+title: "Chapter 12: An On-Chip Power Budget That Stops Before the Grating"
+description: "Corresponding to Chapter 12 (Testing and Packaging) of Silicon Photonics Design: From Devices to Systems. Strings together the verified bend, pn rib, and germanium absorption into an on-chip power budget. Because the grating's 62.1% upward radiation is still not fiber overlap, the external-laser entry cannot be closed."
+pubDate: 2026-12-01T14:00:00
+tags: ["link-budget", "test", "packaging"]
+category: "siph"
+featured: false
+draft: false
+---
+
+## Mapping to the textbook
+
+This note corresponds to **Chapter 12, Testing and Packaging**, of *Silicon Photonics Design: From Devices to Systems*. Fabrication variation is in [Chapter 11](/posts/siph-ch11-variation/). Why the laser cannot yet be wired in is in [Chapter 8](/posts/siph-ch8-laser/).
+
+| Content in Chapter 12 of the textbook | This note |
+| --- | --- |
+| Source-to-chip coupling loss | No number. Chapter 5's 62.1% is upward radiation |
+| On-chip routing bends | Covered for a fully etched strip, R = 5 µm, 90° |
+| Modulator insertion loss | Covered for a 1 cm pn rib at 0 V: 6.84 dB |
+| Fraction of incident power absorbed by the detector | Covered at 20 µm and 50 µm past an abrupt interface |
+| Electrical port of the detector | Capacitance only: 0.97 fF/µm. No bandwidth, no calibrated dark current |
+| Packaging, fiber arrays, thermal cycling | Not done |
+
+Every item below can be cited on its own. Adding them up into a single "full-link xx dB" figure would weld incompatible geometries and measurement definitions together.
+
+## Premise behind each line item
+
+Grating. At 1550 nm, P<sub>up</sub> / P<sub>in</sub> = **62.1%**, meaning roughly 2.1 dB of loss before light even leaves normal to the chip surface. That is a 2D uniform grating of 20 periods with no fiber mode. Directionality, P<sub>up</sub> / (P<sub>up</sub> + P<sub>down</sub>), is a different number and cannot substitute for 62.1%. Fiber overlap remains blank, so the path from an external laser to the waveguide fundamental mode does not close. Chapter 5 is closed out, and the grating was not redone here.
+
+Bend. TE polarization, fully etched strip, radius 5 µm: about **0.028 dB** per 90°. This comes from 2.5D-FDTD, not from Chapter 6's rib with a 90 nm slab. Bend radiation of the rib ring at 10 µm was not solved separately and cannot be filled in with 0.028 dB.
+
+Phase shifter. A 1 cm pn rib at 0 V loses **6.84 dB**, from full-space overlap. The FDE imaginary part's 10.01 dB/cm is a silicon-only average absorption, which would read 10.0 dB over 1 cm. The two loss definitions sit more than 3 dB apart, and only 6.84 belongs in a power budget. Overlap loss at −2 V is 5.74 dB/cm—5.74 dB over 1 cm—but that arm already carries 0.989π of phase shift and can no longer be counted as passive-waveguide insertion loss.
+
+Detector. Where the silicon strip butt-couples into 1.00 µm × 0.50 µm Palik germanium, 14 guided modes take in 0.889 of the incident power. With each mode decaying at its own dB/µm, those guided modes absorb **0.56** of the incident power after 20 µm, and 0.81 after 50 µm. Roughly 0.11 never enters those 14 modes at the interface. The fundamental mode's own 48.9 µm 10 dB length applies only to light already inside that mode.
+
+A taper does not fix this. Fundamental-mode TE transmission is 0.092 across the abrupt interface and 0.075 across an 8 µm linear taper. At 0.50 µm width, only 0.161 of the silicon strip's power enters the germanium fundamental mode; as that fundamental mode widens to 0.75 µm and 1.00 µm, 0.941 and 0.956 stay in the next slice's fundamental mode. The taper preserves only power that is already in the fundamental mode.
+
+On the electrical port, only capacitance is available. This custom-doped germanium pin gives **0.97 fF/µm** from 0 to −1 V—about 19 fF for a 20 µm length, before adding pads. The solver's DC current at −1 V is 2.8 µA/m, which is not treated as dark current. Avalanche and transit time were not done.
+
+## A link that still does not close
+
+Looking strictly inside the chip—and accepting the geometry differences noted above—one 90° bend plus a 1 cm phase shifter plus 20 µm of germanium runs on the order of 0.03 dB + 6.84 dB, after which the detector absorbs 0.56 of the power arriving at the silicon–germanium interface. The ~2 dB of upward radiation ahead of the grating has still not been converted into fiber coupling. This ledger can check individual on-chip segments, but it cannot support a claim of "how many milliwatts out of the laser yield how many microamps at the detector."

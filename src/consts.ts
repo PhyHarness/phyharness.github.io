@@ -15,7 +15,7 @@ export const SITE = {
   email: 'fiercemanmax@outlook.com',
   // 顶部 issue 编号：杂志感装饰，每次构建按当前日期生成
   // 你也可以手动改成固定值
-  locale: 'zh-CN',
+  locale: 'en',
 } as const;
 
 export const NAV = [

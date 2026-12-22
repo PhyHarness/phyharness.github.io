@@ -1,0 +1,145 @@
+---
+title: "t and κ on an open arc are not yet a ring"
+description: "Reading a bent-waveguide FDE sweep and a 2.5D open-arc coupling sweep: why all-pass and add-drop rings do not share the same critical-coupling condition, why the tabulated relative phase cannot go straight into the resonance condition, and why FSR requires the group index and geometric circumference."
+pubDate: 2026-11-18
+tags: ["ring", "FDE", "2.5D-FDTD", "TE"]
+category: "siph"
+featured: false
+draft: false
+---
+
+In the previous note I split one strip into two and turned to a single-output Mach–Zehnder interferometer. See [An even split does not prove low loss](/posts/siph-y-mzi/). This note bends light all the way around a loop and sends it back onto itself.
+
+Three questions follow: why can an all-pass ring and an add-drop ring not share the same critical-coupling condition? Why does a lossless all-pass ring show no transmission notch at all, and why does seeing a notch not prove you are at critical coupling? Which refractive index and which length set the free spectral range, and can the relative phase listed for the coupling section go straight into the resonance condition?
+
+The numbers come from two completed local simulation batches, neither yet closed into a full loop nor verified in 3D. The first batch is 2D finite-difference eigenmode (FDE): group index of the straight waveguide around 1550 nm, followed by bent waveguides at centerline radii of 1, 2, 3, 5, 8, and 10 µm. The second batch is 2.5D variational effective-index time-domain (2.5D-FDTD): a straight bus paired with a 90° open arc, swept at centerline radii of 5 µm and 10 µm and edge-to-edge gaps of 150, 200, 250, 300, and 400 nm. Wavelength is 1550 nm; the waveguide is still the 500 nm wide, 220 nm thick fully etched strip with Palik silicon and silica. At 1550 nm, Palik silicon is 3.476380 and Palik silica is 1.444002, matching the material baseline locked in earlier notes. The 5 µm and 10 µm radii are sweep settings, not chosen design radii.
+
+## A lossless all-pass ring has no transmission notch
+
+An all-pass ring has one bus and one coupler; an add-drop ring has two buses and two couplers, where the drop port is a real second output. The two sets of formulas cannot be mixed, and dark-state power must not be written onto a port that does not exist.
+
+Normalize field amplitudes to guided-mode power. Take the standard unitary convention for a lossless coupler: a real self-coupling coefficient t and a π/2 phase on cross-coupling, so |t|<sup>2</sup> + |κ|<sup>2</sup> = 1. Write the round-trip field transmission as a (0 &lt; a ≤ 1) and the round-trip phase as
+
+<p class="eq">φ = βL + φ<sub>c</sub>,&emsp;β = 2π n<sub>eff</sub> / λ</p>
+
+Here φ<sub>c</sub> is the excess round-trip phase contributed by the coupling region and any junctions—not the same quantity as the relative phase at the point of closest approach tabulated later. Under this convention, the all-pass bus transmission is
+
+<p class="eq">E<sub>t</sub> / E<sub>in</sub> = (t − a e<sup>iφ</sup>) / (1 − a t e<sup>iφ</sup>)</p>
+
+If the ring is lossless (a = 1) and the coupler is also lossless, then T<sub>t</sub> = 1 for every φ: it is literally all-pass, imparting phase and dispersion with no amplitude notch at all. A transmission notch requires a &lt; 1; seeing a notch is never a consequence of a lossless ring.
+
+On resonance, φ = 2πm, we have T<sub>t</sub> = (t − a)<sup>2</sup> / (1 − a t)<sup>2</sup>. Critical coupling is t = a, where transmission hits zero. The regime t &gt; a is undercoupled and t &lt; a is overcoupled; both produce a notch, and notch depth alone cannot tell you which side you sit on.
+
+An add-drop ring involves both couplers. With no add-port input and lossless couplers, zero through transmission on resonance requires t<sub>1</sub> = a t<sub>2</sub>, which is not the all-pass condition t = a. If a = 1 and the two couplers are identical, through transmission goes completely dark on resonance and all power exits the drop port. If a &lt; 1 yet the two couplers remain symmetric, through transmission generally will not vanish completely, and the remaining power is not being carried off by some nonexistent third port.
+
+<RingPass />
+
+## Sizing FSR requires the group index and the geometric circumference
+
+Let L be the round-trip geometric length: L = 2πR for a circular ring, plus the two straight sections for a racetrack. Resonance is a phase condition:
+
+<p class="eq">βL + φ<sub>c</sub> = 2πm</p>
+
+φ<sub>c</sub> cannot be dropped when locating resonant wavelengths, and if it varies significantly with wavelength its derivative enters the free spectral range as well. Adjacent resonances sit 2π apart in phase. Just as in the Mach–Zehnder of the previous note, the wavelength slope is set by the group index:
+
+<p class="eq">n<sub>g</sub> = n<sub>eff</sub> − λ dn<sub>eff</sub> / dλ,&emsp;FSR<sub>λ</sub> ≈ λ<sup>2</sup> / (n<sub>g</sub> L)</p>
+
+Here L is the geometric circumference, not an optical path length already multiplied by a refractive index—do not multiply n<sub>g</sub> into an optical path. Nor is it the arm-length difference |ΔL| of the previous note. Free spectral range is the spacing between adjacent resonances, not the linewidth of a single resonance. Loaded Q, intrinsic Q, and coupling Q must stay separate, with 1/Q<sub>L</sub> = 1/Q<sub>i</sub> + 1/Q<sub>c</sub>. Because the loop is not yet closed and no wavelength sweep was run, FSR, Q, extinction, and design radius remain symbolic for now. When FSR is eventually calculated, it should use the n<sub>g</sub> of the actual ring path rather than using straight-waveguide n<sub>g</sub> to size an unchosen radius.
+
+## First, the bent waveguide's own index and attenuation
+
+For the straight waveguide at 1550 nm, TE0 gives n<sub>eff</sub> = 2.445347, matching the original calibration. A centered finite difference across 1545, 1550, and 1555 nm gives n<sub>g</sub> = 4.24158. Do not use that number to quote an FSR or pick a design radius yet.
+
+Bends are referenced to their centerline radius. That centerline is the solver's phase and loss reference: the angular propagation constant equals k<sub>0</sub> times the complex effective index times the centerline radius. Attenuation follows from Im(n<sub>eff</sub>) via the power relation
+
+<p class="eq">α (dB/m) = (20 / ln 10) · (2π / λ) · Im(n<sub>eff</sub>)</p>
+
+This is the net attenuation of the local bent mode per unit reference arc length—not the 90° 2.5D-FDTD bend loss from chapter 3, and not directly convertible into a ring's round-trip factor a. Palik's imaginary index is zero at all three wavelengths, so none of this attenuation is material absorption.
+
+| Centerline R (µm) | n<sub>eff</sub> | n<sub>g</sub> | Net attenuation (dB/m) |
+| ---: | ---: | ---: | ---: |
+| 1 | 2.48374 | 4.28401 | 6.273×10<sup>4</sup> |
+| 2 | 2.45432 | 4.25776 | 67.45 |
+| 3 | 2.44929 | 4.24927 | 0.0624 |
+| 5 | 2.44676 | 4.24443 | 1.10×10<sup>−3</sup> |
+| 8 | 2.44590 | 4.24270 | 1.68×10<sup>−3</sup> |
+| 10 | 2.44570 | 4.24230 | 1.81×10<sup>−3</sup> |
+
+Both n<sub>eff</sub> and n<sub>g</sub> approach the straight-waveguide values as radius increases. At R = 1 µm, radiation sits orders of magnitude above the gentler bends and the mode shifts noticeably outward; by R = 10 µm the profile already looks like the straight waveguide. For R ≥ 5 µm, the attenuation is tiny and non-monotonic—treat it as the numerical/PML floor of this mesh and window, not a resolved physical ordering, and note that no mesh convergence was run. The three plots below are normalized |E|² cross-sections from the same FDE batch, each with its own color scale.
+
+<Figure
+  src="/images/siph/ring_fde_straight_TE0.png"
+  alt="FDE TE0 mode profile of the straight waveguide at 1550 nm, with energy concentrated inside the 500 nm wide silicon strip."
+  caption="Straight waveguide, TE0 at 1550 nm. The field stays tight inside the 500 nm strip. Color scale belongs to this plot only."
+  width={1116}
+  height={792}
+/>
+
+<Figure
+  src="/images/siph/ring_fde_R1um.png"
+  alt="FDE TE0 mode profile of a bent waveguide with 1 µm centerline radius, showing clear outward shift."
+  caption="Centerline radius R = 1 µm. The mode shifts visibly outward (+x). Color scale belongs to this plot only."
+  width={1116}
+  height={792}
+/>
+
+<Figure
+  src="/images/siph/ring_fde_R10um.png"
+  alt="FDE TE0 mode profile of a bent waveguide with 10 µm centerline radius, closely resembling the straight-waveguide cross-section."
+  caption="Centerline radius R = 10 µm, already close to the straight cross-section. Do not compare absolute brightness with the plot above."
+  width={1116}
+  height={792}
+/>
+
+## Coupling on an open arc is not yet a closed ring
+
+A bus-to-ring coupler is a curved (or racetrack straight) directional coupler; you cannot simply borrow the straight-waveguide L<sub>c</sub> or the S-bend 50/50 length from the directional-coupler note. What was actually simulated here is a straight bus paired with a 90° open arc: the arc spans 225° to 315°, with the point of closest approach at the bottom and 3 µm tangent leads extending from both ends—no closed loop and no S-bends. The edge-to-edge separation is the tabulated gap, so the center-to-center spacing is gap plus 500 nm. The solver is 2.5D variational time-domain, not a 3D sign-off run.
+
+The coefficients are complex amplitudes extracted from port mode expansions and normalized to the incident fundamental mode. Here t is bus through-coupling, κ is co-directional cross-coupling into the open arc, and r is fundamental-mode reflection at the input. Excess loss is defined as −10 log<sub>10</sub>(|t|<sup>2</sup> + |κ|<sup>2</sup>), without clamping the sum to 1. De-embedding shifts the bus coefficient back to x = 0 and κ back to the bottom of the arc: the bus uses the straight-waveguide n<sub>eff</sub> from batch 1, the curved segment uses the bent n<sub>eff</sub> at the matching radius over geometric arc length L<sub>bend</sub> = Rπ/4, and the tangent leads use the straight wavenumber. The tabulated φ<sub>c</sub> is arg(κ/t) after de-embedding—the phase of cross-coupling relative to through-coupling at the point of closest approach. Sitting near 90° makes sense, yet it cannot be plugged directly into the resonance condition βL + φ<sub>c</sub> = 2πm; resonance needs the absolute round-trip phase of t defined consistently with the circumference L.
+
+| R (µm) | gap (nm) | \|t\| | \|κ\| | Excess loss (dB) | \|r\| | φ<sub>c</sub> (°) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5 | 150 | 0.97807 | 0.20787 | 0.00071 | 0.01118 | 95.92 |
+| 5 | 200 | 0.99069 | 0.13599 | 0.00019 | 0.00488 | 96.01 |
+| 5 | 250 | 0.99596 | 0.08969 | 0.000066 | 0.00222 | 95.97 |
+| 5 | 300 | 0.99824 | 0.05931 | 0.000024 | 0.00112 | 95.94 |
+| 5 | 400 | 0.99966 | 0.02600 | 0.000013 | 0.00059 | 95.86 |
+| 10 | 150 | 0.96252 | 0.27130 | −0.00018 | 0.02013 | 104.41 |
+| 10 | 200 | 0.98365 | 0.18008 | −0.000011 | 0.00890 | 104.51 |
+| 10 | 250 | 0.99287 | 0.11925 | −0.000017 | 0.00400 | 104.68 |
+| 10 | 300 | 0.99687 | 0.07901 | −0.000005 | 0.00187 | 104.74 |
+| 10 | 400 | 0.99940 | 0.03471 | −0.000001 | 0.00059 | 104.73 |
+
+<RingCouplerPick />
+
+As the gap widens, |κ| falls and |t| rises—the right direction. At the same gap, R = 10 µm couples more strongly than R = 5 µm because the gentler arc stays close to the bus over a longer interaction zone. The relative phase sits near 96° across the R = 5 µm sweep and near 104.4°–104.7° at R = 10 µm: still in the neighborhood of 90°, carrying residual geometric and de-embedding phase. The slightly negative excess losses at R = 10 µm reflect |t|<sup>2</sup> + |κ|<sup>2</sup> sitting slightly above 1—treat them as 2.5D numerical non-unitarity, not gain, and do not artificially renormalize them before testing critical coupling. Missing power cannot be assigned to a single mechanism. This set of |t| and |κ| values holds only for this 90° open arc, not as closed-ring parameters.
+
+The three figures below are top-down |E|² slices at the core midplane exported from the same 2.5D-FDTD batch, each normalized to its own color scale, showing the weakest, middle, and strongest cross-coupling points. In the weakest case the arc looks nearly dark because |κ|² is only 0.000676—not because the waveguide went missing.
+
+<Figure
+  src="/images/siph/ring_coupler_R5um_g400nm.png"
+  alt="2.5D-FDTD top-down field of the open-arc coupler at R = 5 µm and 400 nm gap, with almost all light staying in the straight bus."
+  caption="R = 5 µm, edge-to-edge gap 400 nm, weakest cross-coupling. |κ|² = 0.000676, so the arc barely lights up. Color scale belongs to this plot only."
+  width={1656}
+  height={1044}
+/>
+
+<Figure
+  src="/images/siph/ring_coupler_R10um_g250nm.png"
+  alt="2.5D-FDTD top-down field of the open-arc coupler at R = 10 µm and 250 nm gap, showing a modest coupled field entering the arc."
+  caption="R = 10 µm, gap 250 nm, intermediate cross-coupling. |κ|² = 0.0142. Color scale belongs to this plot only; do not compare absolute brightness across plots."
+  width={1656}
+  height={1044}
+/>
+
+<Figure
+  src="/images/siph/ring_coupler_R10um_g150nm.png"
+  alt="2.5D-FDTD top-down field of the open-arc coupler at R = 10 µm and 150 nm gap, with light clearly coupled into the arc."
+  caption="R = 10 µm, gap 150 nm, strongest cross-coupling in this batch. |κ|² = 0.0736. Still an open arc, not a closed loop."
+  width={1656}
+  height={1044}
+/>
+
+Methodologically, bent indices and attenuation used FDE, while the coupling section used 2.5D variational time-domain; the reasoning sits in [Silicon photonics modeling: what each of the four solvers is solving](/posts/siph-modeling-methods/). The 2.5D source-mode n<sub>eff</sub> differs slightly from batch 1 FDE, and de-embedding used only the FDE indices—do not mix the two. The coupling mesh was refined to 10 nm around the point of closest approach with a 15 ps simulation time, without mesh or shutoff convergence sweeps. Fundamental-mode bus transmission differed by less than 0.001 of the incident power between near and far planes—a numerical port-isolation check, not a closed power budget.
+
+All numbers and field plots come from these two local sweeps. A lossless all-pass ring shows no notch because its round-trip field transmission stays at 1; an add-drop ring's critical condition involves both couplers and cannot simply copy t = a. The tabulated relative phase is cross-to-through phase at the closest-approach plane, not the round-trip excess phase in the resonance condition. Sizing FSR requires the group index and geometric circumference; since the loop is not yet closed, those quantities remain symbolic. That framework comes from chapter 4 of Lukas Chrostowski and Michael Hochberg, *Silicon Photonics Design: From Devices to Systems* (Cambridge University Press, 2015). The book supplies only the framework.

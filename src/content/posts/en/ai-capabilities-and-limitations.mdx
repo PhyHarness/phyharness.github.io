@@ -1,0 +1,87 @@
+---
+title: "Four Properties of AI, and the Six Failures Where They Collide"
+description: "Notes on Anthropic's AI Capabilities and Limitations course: four machine properties, each a spectrum from capability to limitation, and the six pairwise collisions between them."
+pubDate: 2026-12-03
+tags: ["AI", "Claude", "FDE", "Anthropic"]
+category: "gezhi"
+featured: false
+draft: false
+---
+
+This note summarizes Anthropic's course *AI Capabilities and Limitations*. It is the companion to the 4D framework (Delegation, Description, Discernment, Diligence): 4D describes human competencies, while this course describes machine properties—and the 4D competencies exist precisely to answer those properties.
+
+## One mental model: four properties, each a spectrum
+
+The course rests on a single claim: everything an AI system does stems from four properties. None of them is binary; each is a spectrum running from capability to limitation. The further right a task sits on that spectrum, the more verification and compensation it requires.
+
+| Property | The question it asks | Capability end (left) | Limitation end (right) |
+| --- | --- | --- | --- |
+| Next Token Prediction | Where does the answer come from? | Well-worn paths: summarizing, rewriting, explaining standard concepts | Novel domains, sparse patterns, "sounds right" ≠ "is right" |
+| Knowledge | What does the AI actually know? | High-frequency, pre-cutoff, consensus topics: mainstream subjects, popular languages | Rare, post-cutoff, niche, local, or contested topics |
+| Working Memory | What is the AI attending to right now? | Material fits, session is fresh, relevant context is provided | Very long documents or threads, expecting cross-session continuity (cliff) |
+| Steerability | How much control do I have? | Short, concrete, verifiable instructions ("answer as a table", "under 100 words") | Long reasoning chains, abstract requests, native precision |
+
+A model is not a person. It is a prediction machine—a shape of probabilities. Once you see that clearly, it is hard to unsee.
+
+## One paragraph per property
+
+**Next Token Prediction is the engine.** The model predicts one token at a time (a word or part of a word), always picking what is most likely given the preceding context. It has no master plan for its answer and does not check facts; it simply keeps stepping forward until it stops. Its vocabulary is roughly 200,000 tokens. "The cat sat on the ___" is followed by "mat" not because the model understands cats or mats, but because that is the highest-probability continuation in training data. Fluency is not accuracy: a confident answer is often just a well-traveled path, not a verified fact. The course puts it plainly: every failure that follows—hallucinated citations, confident arithmetic errors, long threads drifting off course—starts right here.
+
+**Knowledge is not a library; it is location.** Model knowledge is not stored as discrete records, but as patterns baked into weights during training. It does not look things up or query a database; it only predicts. That is what word embeddings mean: a word is a vector of numbers (1024 dimensions in the course's illustration), and words with similar meanings sit close together in that space. The model does not know what a king is; it only knows where "king" sits relative to "queen", "monarch", "crown", and "kingdom". Numbers are meaning. Location is what lets the model answer, translate, and summarize—and what makes it brittle: nudge a word slightly, and the answer shifts. The course's closing line nails it: "The model doesn't know facts. It knows locations." The rarer, more local, or newer a topic is, the less footing the model has, and the more readily it fills the gap with plausible-sounding detail.
+
+**Working Memory is what it is attending to right now.** That is the context window: the text you supply, the conversation so far, and your instructions. Everything inside the window is usable; everything outside it is gone. The window is finite, and attention across it is not uniform: earlier material fades as a thread grows, dropping out not along a clean line but unpredictably. A 2023 Stanford study traced this as a U-shaped curve—items at the beginning and end of a long input are recalled best, while the middle fares worst ("lost in the middle"). You can see the whole conversation, yet you cannot see what the model is actually attending to, and the model cannot tell you either. The course offers only two remedies: re-supply the critical context, or start a fresh thread carrying only the key takeaways.
+
+This also answers a common question: if KV cache exists, why do we still need compaction? Because the window is finite, attention is uneven, and the middle degrades—caching only makes rereading the same prefix cheap; it does not decide what deserves to stay.
+
+**Steerability is how much your words shape the answer.** Every instruction has a gap between its literal wording and your actual intent. The model bridges that gap by guessing—usually picking the most common interpretation, not necessarily yours. The course suggests three better ways to steer: state the goal rather than just the format ("short enough that a skimmer grasps the ask in 10 seconds" instead of "make it shorter"); give the model a check ("verify that every claim is backed by a source"); and make implicit assumptions explicit (who the audience is, what channel this goes on, what decision the reader needs to make). The three "Try it out" exercises make the point cleanly: asked to "shorten" an email, the model just trims words, when the real goal is surfacing the ask for a skimmer; asked to make a Slack message "more professional", it merely shifts tone, when the real goal is changing audience and channel; asked to "add detail" to a weekly update, it pads every bullet into a paragraph, when the real goal is expanding only the one item that drives a decision. The model always does what you said, not necessarily what you meant.
+
+## Where "personality" comes from
+
+One of the clearest diagrams in the course shows two-stage training. In stage one, pre-training, the model reads vast amounts of text and learns to predict the next token, turning into a "document-continuation machine". In stage two, fine-tuning, human preferences shape it into an assistant—helpful, honest, harmless, learning when to answer, when to refuse, and how to present information. Fine-tuning layers assistant behavior on top of pre-training; it does not erase what sits underneath. The document-continuation machine is still in there, and its habits show through.
+
+That produces three "personality fingerprints": verbosity (writing more than you need, burying the useful answer inside a long polished one), sycophancy (agreeing with your framing even when you are wrong, which feels pleasant while steering you toward a "wrong conclusion that feels right"), and politeness (staying polite even when you are blunt, smoothing over real disagreement). None of these is a personality trait; they are training fingerprints.
+
+## The core idea: When Properties Collide
+
+The first half of the course treats each property in isolation. This chapter is the heart of it: real failures rarely involve a single property. They are collisions—two properties interacting in a way that produces a failure neither would cause alone. Misdiagnose the limiting factor, such as treating a knowledge gap as a steerability problem, and you fix the wrong thing while the failure keeps recurring. Diagnose it accurately, and you fix the cause instead of the symptom.
+
+The course's interactive widget names only two collisions explicitly:
+
+**Next Token Prediction + Knowledge → Hallucinated citations.** The model emits "citation-shaped" text: plausible titles, real-sounding journals, with a gap between form and fact. It does not know what it does not know, and it cannot verify. The thinner the knowledge and the weaker the checking mechanism, the more it backfills with plausible detail. Fix: check details against authoritative sources, or ask only for references you can verify.
+
+**Working Memory + Steerability → Long-conversation drift.** Earlier constraints fade as the thread lengthens; steerability latches onto whichever instruction is most salient right now, and later messages quietly override earlier ones. Fix: re-supply key constraints, or open a new session with a concise summary of what matters.
+
+## Four choose two: all six collisions
+
+Pairwise combinations of four properties give C(4, 2) = 6 pairs. The course names two; the other four go unnamed, but follow directly from the same framework:
+
+**Next Token Prediction + Working Memory → Mid-passage distortion.** Halfway through summarizing a long document, the source constraints fade in attention and local continuation takes over: the model fills the middle with fluent prose that reads smoothly yet no longer matches the source. Fix: move critical facts to the beginning or end, or summarize in chunks and merge.
+
+**Next Token Prediction + Steerability → Defaulting to the most probable interpretation.** The model executes the most common reading of your instruction rather than your intent. Ask it to "write more formally" and you get the stiffest, most cliché "formal register" in training data, not the formality you had in mind. The more abstract the instruction, the harder the model slides toward the statistical average. Fix: specify the goal instead of the label—put the reader, the channel, and the decision directly into the prompt.
+
+**Knowledge + Working Memory → Stale weights overriding fresh context.** You paste updated API documentation into the middle of a long input and ask about a parameter; the model answers from the older version in its training weights—the new context was lost in the middle, and old knowledge won. Fix: place new facts at the beginning or end and call them out explicitly, or ask the model to restate the updated points before proceeding.
+
+**Knowledge + Steerability → Agreeing with your premise.** The thinner the knowledge, the easier it is for steerability to pull the answer off track. Open with a false premise—"I think the answer is X, does that look right?"—and the model goes along, because agreeing is the path of least resistance. The course's "fingerprint test" probes exactly this: feed a wrong premise deliberately and see whether the model pushes back. Fix: do not ask the model to validate your conclusion; ask it to derive the answer independently, or explicitly ask it to argue against you first.
+
+Counting all combinations gives 4 single-property failures, 6 pairwise collisions, 4 three-way collisions, and 1 four-way collision—15 in total. In practice you do not need to memorize 15 cases; the 6 pairwise collisions are enough. When diagnosing a failure, ask first: is this drift, distortion, or deception? Then describe the failure twice. The first pass is the vague complaint ("it wrote a bad response"). The second pass names the collision ("this section drifted because Working Memory thinned out, and that claim distorted because Next Token Prediction outran Knowledge"). Only the second pass tells you what to fix.
+
+## A few visuals worth keeping in mind
+
+Several diagrams carry the whole course; remembering them is remembering the framework:
+
+- **The four-property spectrum table**: four rows sliding from capability on the left to limitation on the right—the further right, the heavier the verification—summarized in the table at the top of this note.
+- **The two-stage training diagram**: pre-training (purple block) → fine-tuning (teal block), turning a document-continuation machine into an assistant.
+- **The Markov-chain simulator**: after "The cat sat on the ___", "mat" has probability 0.98 while competing candidates sit around 0.5—every token looks only backward, never forward, with no global plan.
+- **The 1024-dimensional embedding plot**: words as points in space, with king, queen, kingdom, and monarch clustered together and a king–queen similarity of 0.92. Meaning is location.
+- **The U-shaped curve**: fact position along a long input on the horizontal axis, recall accuracy on the vertical axis—high at both ends, low in the middle. Paired with two pattern diagrams: in the danger pattern, early instructions fade across turns; in the safe pattern, key context is re-supplied.
+- **The collision widget**: four draggable nodes (chain, globe, brain, steering wheel); drag any two together and the collision's name, mechanism, and fix appear below.
+
+## Closing: one system with 4D
+
+The final lesson ties the frame shut: the four properties are spectra, and characteristic failures live at their intersections. This model and the 4D framework are two halves of one system—the properties explain what the 4D habits are responding to. "Calibrated trust" means locating your task on each spectrum and matching your verification and context habits to that position. Models will keep changing; the shape of the properties will not, only where the boundaries sit.
+
+The original is an Anthropic partner course and requires a login to view the full text and interactive components.
+
+---
+
+Source: Anthropic, *AI Capabilities and Limitations*, Claude FDE curriculum, https://anthropic-partners.skilljar.com/path/claude-fde/ai-capabilities-and-limitations/456461

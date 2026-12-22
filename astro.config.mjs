@@ -69,10 +69,10 @@ export default defineConfig({
   site: 'https://phyharness.github.io',
   base: '/',
   trailingSlash: 'ignore',
-  // 中文是默认语言，URL 不带前缀。英文页面放在 src/pages/en/，公开路径为 /en/。
+  // 英文是默认语言，URL 不带前缀。中文页面放在 src/pages/zh/，公开路径为 /zh/。
   i18n: {
-    defaultLocale: 'zh',
-    locales: ['zh', 'en'],
+    defaultLocale: 'en',
+    locales: ['en', 'zh'],
     routing: {
       prefixDefaultLocale: false,
       redirectToDefaultLocale: false,
@@ -83,10 +83,10 @@ export default defineConfig({
     mdx(),
     sitemap({
       i18n: {
-        defaultLocale: 'zh',
+        defaultLocale: 'en',
         locales: {
-          zh: 'zh-CN',
           en: 'en-US',
+          zh: 'zh-CN',
         },
       },
     }),

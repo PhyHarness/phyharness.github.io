@@ -1,12 +1,12 @@
-// 语言路由。中文是默认语言，URL 不带前缀；英文一律在 /en/ 下。
-// 页面上的切换链接和 <head> 里的首次访问跳转都走同一套规则。
+// 语言路由。英文是默认语言，URL 不带前缀；中文一律在 /zh/ 下。
+// 页面上的切换链接和 <head> 里的偏好记忆都走同一套规则。
 
-export const LOCALES = ['zh', 'en'] as const;
+export const LOCALES = ['en', 'zh'] as const;
 export type Locale = (typeof LOCALES)[number];
 
 export const LOCALE_STORAGE_KEY = 'locale-preference';
 
-// 格致一文的中文标签与英文标签 slug 不同，切换时要对上同一篇文章的标签页。
+// 中英文标签 slug 对照表，切换语言时对上同一组文章的标签页。
 // 键和值都是 decode 之后的 slug，不是百分号编码。
 export const TAG_SLUG_ALT: Record<string, string> = {
   王阳明: 'wang-yangming',
@@ -17,6 +17,30 @@ export const TAG_SLUG_ALT: Record<string, string> = {
   liangzhi: '致良知',
   'school-of-mind': '心学',
   'first-principles': '第一性原理',
+  大模型推理: 'llm-inference',
+  'llm-inference': '大模型推理',
+  提示词: 'prompting',
+  prompting: '提示词',
+  上下文: 'context',
+  context: '上下文',
+  射频设计: 'rf-design',
+  'rf-design': '射频设计',
+  电磁仿真: 'em-simulation',
+  'em-simulation': '电磁仿真',
+  黎曼猜想: 'riemann-hypothesis',
+  'riemann-hypothesis': '黎曼猜想',
+  人机协作: 'human-ai-collaboration',
+  'human-ai-collaboration': '人机协作',
+  毫米波雷达: 'mmwave-radar',
+  'mmwave-radar': '毫米波雷达',
+  AI硬件: 'ai-hardware',
+  'ai-hardware': 'AI硬件',
+  生命体征: 'vital-signs',
+  'vital-signs': '生命体征',
+  相控阵: 'phased-array',
+  'phased-array': '相控阵',
+  端侧AI: 'edge-ai',
+  'edge-ai': '端侧AI',
 };
 
 export function decodePath(pathname: string): string {
@@ -29,8 +53,8 @@ export function decodePath(pathname: string): string {
 
 export function localeFromPath(pathname: string): Locale {
   const path = decodePath(pathname || '/');
-  if (path === '/en' || path.startsWith('/en/')) return 'en';
-  return 'zh';
+  if (path === '/zh' || path.startsWith('/zh/')) return 'zh';
+  return 'en';
 }
 
 export function useLocale(current: string | undefined, pathname: string): Locale {
@@ -39,14 +63,14 @@ export function useLocale(current: string | undefined, pathname: string): Locale
 }
 
 export function otherLocale(locale: Locale): Locale {
-  return locale === 'zh' ? 'en' : 'zh';
+  return locale === 'en' ? 'zh' : 'en';
 }
 
-/** 去掉 /en 前缀，得到两种语言共用的路径。 */
+/** 去掉 /zh 前缀，得到两种语言共用的路径。 */
 export function stripLocale(pathname: string): string {
   const path = decodePath(pathname || '/');
-  if (path === '/en' || path === '/en/') return '/';
-  if (path.startsWith('/en/')) {
+  if (path === '/zh' || path === '/zh/') return '/';
+  if (path.startsWith('/zh/')) {
     const rest = path.slice(3);
     return rest.startsWith('/') ? rest : `/${rest}`;
   }
@@ -62,9 +86,9 @@ function ensureSlash(path: string): string {
 /** path 必须是不带语言前缀的站内路径。 */
 export function localizePath(path: string, locale: Locale): string {
   const bare = ensureSlash(path.startsWith('/') ? path : `/${path}`);
-  if (locale === 'zh') return bare;
-  if (bare === '/') return '/en/';
-  return `/en${bare}`;
+  if (locale === 'en') return bare;
+  if (bare === '/') return '/zh/';
+  return `/zh${bare}`;
 }
 
 /** 标签 slug 换成目标语言那一侧。对照表是双向的，已经在目标语言上的 slug 保持不动。 */

@@ -1,0 +1,51 @@
+---
+title: "The English Advantage Isn't a Separate Database"
+description: "Coding agents are more reliable in English, not because Chinese and English query separate knowledge bases. Internal reasoning relies on distribution alignment, web search depends on query language, and weak translation plugins distort intent first."
+pubDate: 2026-11-30
+tags: ["Agent", "Prompting", "AI"]
+category: "gezhi"
+featured: false
+draft: false
+---
+
+Talking to a coding agent in English really is more reliable. What people often get wrong is the reason: it is not that Chinese queries hit Baidu or Taobao while English queries tap a separate English repository. There are no two language-partitioned warehouses inside the model.
+
+To see what is actually happening, separate three things: how the model reasons internally, what terms it uses when it searches the web, and whether a translation plugin is bending your intent in the middle.
+
+## Internal reasoning aligns on distribution
+
+Offline, an agent does not browse domestic websites, nor does it keep physically separate Chinese and English knowledge stores. Different languages converge onto shared conceptual representations in the middle layers. Anthropic's interpretability work reports a similar finding: models converge to a unified conceptual representation while thinking, with the underlying substrate skewed toward English.
+
+Shared concepts do not mean Chinese and English are equally steady in practice. English still holds three concrete advantages.
+
+System prompts, tool schemas, and error messages are almost entirely in English. Terminal output, file edits, repository search, MCP interface specs, and stack traces are not in Chinese. When your instructions are also in English, everything stays in one linguistic frame. Over long multi-step runs, constraints are less likely to slip across language switches.
+
+Dense engineering examples in training data are overwhelmingly English as well. Debugging traces, GitHub issues and pull requests, official documentation, and coding-agent demonstrations are mostly written in English, so an English prompt lands more cleanly on the paths those examples carved out.
+
+Then there is the context window. For the same sentence, Chinese typically consumes about 1.5 to 2 times as many tokens as English. Over a long session, the tokens saved translate directly into room for more code and slower context decay.
+
+## Online, the bias comes from search terms
+
+Asking in Chinese and getting back a pile of low-quality Chinese pages does happen—when the agent actually runs a web search. The mechanism is not which country the search engine sits in.
+
+Agents usually call overseas search APIs; they do not switch to searching Taobao or Baidu's internal index. What decides the results is the language of the search query. Describe an error in Chinese, or ask about a library's new behavior in Chinese, and the model will sometimes issue a Chinese query verbatim. That disproportionately hits CSDN, Cnblogs, scraped cloud-vendor mirrors, or outdated secondhand tutorials.
+
+Ask in English and the queries stay in English, landing on official docs, GitHub Issues, Stack Overflow, and first-party release notes. The signal-to-noise ratio jumps immediately.
+
+## Weak translation often breaks intent first
+
+Installing a translation plugin does not automatically beat writing English yourself. If the plugin runs on legacy machine translation or a smaller local model than the main agent, results often get worse.
+
+The main frontier model reads Chinese engineering context far better than a generic translator does. Once a front-end translator mangles an implicit constraint, business context, or a piece of domain jargon, the main model—no matter how capable—is forced to work from a broken premise. The loss of intent outweighs the gain from switching to English.
+
+A second failure mode is even more concrete. If the plugin fails to isolate variable names, verbatim error strings, and file paths, it translates identifiers too, sending the agent's tools off to search for nonexistent files.
+
+To keep both English search quality and faithful Chinese intent, two setups work reliably. One is enabling a pre-send preview in the translation plugin so you verify the English before submitting. The other skips the middleman altogether and pins the language division inside your project or global agent instructions, letting the main model handle the switch itself:
+
+```markdown
+- Always perform web searches, technical lookups, and tool reasoning in English.
+- Write code, comments, and commit messages in English.
+- Reply to the user in Simplified Chinese while keeping technical terms in English.
+```
+
+The main model still reads your original Chinese directly, while search and code stay grounded in primary English sources. That is far steadier than routing your prompt through a weaker translator first.

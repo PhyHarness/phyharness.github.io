@@ -1,0 +1,81 @@
+---
+title: "Chapter 7: 48.9 µm in Germanium Is Not the Length of the Detector"
+description: "Corresponding to Chapter 7 of Silicon Photonics Design: From Devices to Systems. A 1.00 µm × 0.50 µm Palik germanium block sits atop a 500 nm silicon strip. Light already in the germanium fundamental mode takes 48.9 µm for 10 dB absorption; light entering from the silicon strip splits across multiple modes, so 20 µm absorbs only 0.56 of incident power. A custom-doped pin junction gives 0.97 fF/µm."
+pubDate: 2026-12-01T09:00:00
+tags: ["detector", "germanium", "FDE", "EME", "TCAD"]
+category: "siph"
+featured: false
+draft: false
+---
+
+## Mapping to the textbook
+
+This note corresponds to **Chapter 7, Photodetectors**, of *Silicon Photonics Design: From Devices to Systems*. The previous note covers the [rib modulator in Chapter 6](/posts/siph-ch6-modulator/).
+
+| Content in Chapter 7 of the textbook | This note |
+| --- | --- |
+| Absorption of the germanium waveguide itself | Covered. Material is Palik, not an epitaxial-Ge absorption coefficient |
+| Coupling light from a silicon waveguide into germanium | Covered via mode projection at an abrupt interface |
+| Germanium width | Covered for 0.50, 0.75, 1.00, and 1.50 µm |
+| Silicon-to-germanium taper | Covered with fundamental-mode EME and adjacent-slice fundamental overlaps. Multi-mode propagation along the taper was not run |
+| pin junction capacitance | Covered from 0 to −1 V. The doping profile is custom-defined here |
+| Avalanche, transit time, bandwidth | Not done |
+| Measured photocurrent and dark current | Not done. The A/W figure here is pure photon-energy conversion |
+
+## The single mode already inside germanium
+
+The same 2D FDE cross-sectional solver is used. The silicon strip is 500 nm × 220 nm. Germanium sits directly on top of the silicon strip, 1.00 µm wide and 0.50 µm thick, using `Ge (Germanium) - Palik`. At 1550 nm, n = **4.275** and k = **0.00567**. The background is silica, with no silicon substrate and no metal.
+
+Twelve guided modes have effective indices between 2.77 and 4.03, with energy mostly inside germanium. The fundamental mode, mode1, is TE with n<sub>eff</sub> = **4.0337** and a TE fraction of 0.999. Of its |E|<sup>2</sup>, 95.9% sits in germanium and 1.9% in silicon.
+
+Converting the imaginary part gives **0.204 dB/µm**. Absorbing 10 dB—leaving 10% of the power—takes **48.9 µm**. Bulk Palik k = 0.00567 itself corresponds to about 460 cm<sup>−1</sup>, or 0.20 dB/µm. Because the fundamental mode resides almost entirely in germanium, modal loss matches bulk material loss. Epitaxial or strained germanium at 1550 nm often absorbs more strongly than Palik data. That is not the material looked up here, it was not substituted in, and 0.204 dB/µm cannot be quoted as the absorption of a foundry germanium detector.
+
+At 1550 nm, one absorbed photon corresponds to **1.250 A/W**. If 48.9 µm absorbs 90% with an internal quantum efficiency of 1, the upper bound on responsivity is **1.13 A/W**. Whether carriers reach the electrodes, how large the dark current is, and what capacitance or transit time limit the speed are all still absent in this section.
+
+## Entering from the silicon strip, 48.9 µm no longer applies
+
+The silicon strip TE<sub>0</sub> mode has n<sub>eff</sub> = 2.445303, consistent with the earlier strip-waveguide solve. Projecting it onto 14 germanium modes sums to **0.889** of the incident power. The remaining 0.111 is left at the interface; this round did not split it further into radiation and higher-order modes.
+
+The light does not enter a single fundamental mode. The four largest shares are:
+
+| Germanium mode | n<sub>eff</sub> | Power fraction | Mode absorption |
+| --- | ---: | ---: | ---: |
+| 5 | 3.503 | 0.283 | 0.204 dB/µm |
+| 13 | 2.731 | 0.237 | 0.215 dB/µm |
+| 14 | 2.529 | 0.195 | 0.243 dB/µm |
+| 1 | 4.034 | 0.146 | 0.204 dB/µm |
+
+Letting each mode decay at its own dB/µm, these guided modes absorb the following fractions of incident power: 0.35 over 10 µm, **0.56** over 20 µm, and 0.81 over 50 µm. The fundamental mode carries only 0.146 of the incident power, so "48.9 µm for 10 dB in the germanium fundamental mode" cannot be written down as the length of this detector. The 0.56 figure at 20 µm already accounts for mode splitting; that is the usable number when light enters from the silicon strip.
+
+## Narrowing the germanium does not collapse it into one mode
+
+Each width meets the silicon strip at an abrupt butt joint, keeping up to 14 modes per cross-section.
+
+| Germanium width | Total power into solved guided modes | Largest single mode | n<sub>eff</sub> of that mode |
+| --- | ---: | ---: | ---: |
+| 0.50 µm | 1.013 | 0.254 | 3.329 |
+| 0.75 µm | 0.908 | 0.378 | 2.562 |
+| 1.00 µm | 0.889 | 0.283 | 3.503 |
+| 1.50 µm | 0.461 | 0.229 | 3.527 |
+
+The 0.50 µm sum slightly exceeds 1—an artifact of discrete-mesh overlap, not a closed power balance. The top four fractions at 0.50 µm are 0.254, 0.233, 0.232, and 0.161, so the power is still spread out. Across all four widths, the highest single-mode share is 0.378 at 0.75 µm. The 0.461 total at 1.50 µm is a lower bound where 14 modes no longer cover the wider cross-section, not a measured radiation fraction.
+
+## A taper preserves only the share already in the fundamental mode
+
+EME propagates along x, so the transverse axis is y and the vertical axis is z—swapped relative to the FDE coordinates. Transverse mesh spacing is 20 nm, with energy conservation set to none. Both ports select the fundamental TE mode. Checking all modes into the user S-matrix caused the interface to hang, so this propagation tracks only the fundamental mode.
+
+Abrupt interface: 1 µm of bare silicon strip on the left, 1 µm of 1.00 µm-wide germanium on the right. After power normalization, transmission from the silicon fundamental mode to the germanium fundamental mode is **0.092**, with 0.027 reflection at the silicon port.
+
+Linear taper: germanium widens from 500 nm to 1.00 µm over 8 µm, followed by 1 µm of uniform-width germanium. Each 1 µm cell uses the cross-section at its center. Under the same port settings, transmission is **0.075** and silicon-port reflection is 0.034. The taper does not deliver more light into the germanium fundamental mode. It is 8 µm longer than the abrupt interface, and germanium is absorbing along the way; this transmission value does not separate absorption from mismatch.
+
+Adjacent cross-section overlaps complete the picture. The guided-mode total at 1.00 µm is still 0.889, matching the abrupt-interface run and confirming the overlap convention has not changed. The 0.50 µm germanium fundamental mode (highest-n<sub>eff</sub> TE, n<sub>eff</sub> = 3.826) receives only **0.161** of the silicon strip's power. That fundamental mode transfers **0.941** into the 0.75 µm fundamental mode and **0.956** from there into the 1.00 µm fundamental mode; summing into all solved guided modes of the next slice gives 1.002 and 1.000 respectively. The fundamental mode tracks the widening cleanly on its own. Because most of the silicon-strip power is already outside that fundamental mode at 0.50 µm, the taper downstream cannot rescue it.
+
+Full multi-mode propagation along this 8 µm taper has not been run.
+
+## Capacitance of this pin junction
+
+The cross-section is identical to the optical one. Silicon is n-type at 1×10<sup>18</sup> cm<sup>−3</sup>. The top 80 nm of germanium is p-type at 1×10<sup>19</sup> cm<sup>−3</sup>, and the rest of the germanium is left unintentionally doped. This is not a foundry implant profile.
+
+A voltage sweep from 0 V to −2 V retained only 0 V, so capacitance comes from two single-point solves. Holes inside germanium drop from 6.829×10<sup>11</sup> /m to 6.768×10<sup>11</sup> /m, yielding **0.97 fF/µm**. Because the monitor encloses only the germanium, the electron change does not match the hole change—part of the opposite charge sits in the silicon. Capacitance uses the hole change.
+
+At −1 V, hole concentration above 1×10<sup>17</sup> cm<sup>−3</sup> remains only from roughly y = 632 nm to the top of the germanium. Below the p-region down to the silicon interface, the germanium body is depleted. At the same bias, the solver outputs a DC current of 2.8 µA/m. For a 20 µm device that is on the order of 56 nA, though it is not treated as a calibrated dark current. Avalanche and transit time remain open.

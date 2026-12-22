@@ -10,7 +10,7 @@ const BUILD_ID = '__BUILD_ID__';
 const PRECACHE_ASSETS = __PRECACHE_ASSETS__;
 const PAGES = 'journal-pages';
 const STATIC = 'journal-static';
-const PRECACHE_PAGES = ['/', '/en/', '/offline.html'];
+const PRECACHE_PAGES = ['/', '/zh/', '/offline.html'];
 
 self.__JOURNAL_BUILD__ = BUILD_ID;
 
@@ -37,7 +37,7 @@ self.addEventListener('activate', (event) => {
 });
 
 function isRss(pathname) {
-  return pathname === '/rss.xml' || pathname === '/en/rss.xml';
+  return pathname === '/rss.xml' || pathname === '/zh/rss.xml';
 }
 
 function isDocument(pathname) {

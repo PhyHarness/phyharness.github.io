@@ -1,0 +1,55 @@
+---
+title: "Chapter 13: 9.71 nm of Free Spectral Range — 11 Clean Channels at 100 GHz"
+description: "Corresponding to the microring WDM transmitter in Chapter 13 of Silicon Photonics Design: From Devices to Systems. Uses only the κ, FSR, and linewidth already extracted for the R = 10 µm all-pass ring. 100 GHz is 0.801 nm, leaving 11 channels after reserving one guard slot. Adjacent-channel excess loss is 0.003 dB; −2 V shifts resonance by only 0.030 nm."
+pubDate: 2026-12-01T15:00:00
+tags: ["WDM", "ring", "transmitter"]
+category: "siph"
+featured: false
+draft: false
+---
+
+## Mapping to the textbook
+
+This note corresponds to **Chapter 13, System Examples**, of *Silicon Photonics Design: From Devices to Systems*. The textbook example is a microring WDM transmitter. The on-chip power budget is in [Chapter 12](/posts/siph-ch12-budget/). The ring's κ and Q come from [Chapter 6](/posts/siph-ch6-modulator/). The single-ended Mach–Zehnder is the other already-calculated link, in [Chapter 9](/posts/siph-ch9-mzi/).
+
+| Content in Chapter 13 of the textbook | This note |
+| --- | --- |
+| How many channels fit inside one ring's FSR | Covered. 11 clean channels at 100 GHz, 5 clean channels at 200 GHz |
+| Adjacent-channel leakage | Covered via all-pass transmission. This is not drop-filter crosstalk |
+| Whether depletion tuning can hop one channel | Covered. −2 V moves only 0.030 nm |
+| Thermal power to tune across one channel | Covered by extrapolating the straight rib. Not a dedicated thermal solve of the ring |
+| Multi-ring layout, individual ring alignment, closed-ring FDTD | Not done |
+
+No new solver runs appear below.
+
+## What was actually extracted for this ring
+
+Radius 10 µm, rib 500 nm × 220 nm, 90 nm slab, 300 nm edge-to-edge gap. The 90° open-arc solve gives |t| = 0.9903, |κ| = 0.1385, |κ|<sup>2</sup> = 0.0192, and |t|<sup>2</sup> + |κ|<sup>2</sup> = 0.9999. Round-trip loss uses the pn rib's 6.84 dB/cm guided-mode loss: over a 62.83 µm circumference, round-trip field transmission is a = 0.995. Since |t| sits slightly below a, the ring is mildly over-coupled. The group index n<sub>g</sub> = 3.93971 comes from the undoped straight rib.
+
+Free spectral range is FSR = λ<sup>2</sup> / (n<sub>g</sub> L) = **9.71 nm**. Loaded linewidth is 0.0437 nm, loaded Q = 3.55×10<sup>4</sup>, and the 0 V resonance dip is 9.75 dB. These come from the circuit model with the reference plane at the coupler—1550 nm is not claimed as a specific resonance order, and no full-ring FDTD was run.
+
+All-pass transmission uses
+
+<p class="eq">T = |t − a e<sup>iθ</sup>|<sup>2</sup> / |1 − t a e<sup>iθ</sup>|<sup>2</sup></p>
+
+where θ = 2π Δλ / FSR. Both t and a take the extracted magnitudes above, with the phase reference chosen so that t is positive real.
+
+## How many channels fit in one FSR
+
+Near 1550 nm, frequency spacing converts to wavelength via Δλ = λ<sup>2</sup> Δf / c. A 100 GHz grid is **0.801 nm**, and 200 GHz is 1.602 nm.
+
+Since 9.71 / 0.801 = 12.12, one FSR holds 12 slots at 100 GHz spacing, or 6 slots at 200 GHz. A ring's resonances repeat every FSR: filling all 12 slots would put channel 1 and the next wrap's channel 1 on adjacent resonances of the same ring. Leaving one slot open as a guard gives **11 channels** at 100 GHz and **5 channels** at 200 GHz.
+
+At the adjacent channel 0.801 nm away, θ = 2π × 0.801 / 9.71. Plugging into T above yields 0.9993—only **0.003 dB** of excess loss compared with a bus waveguide without the ring. At 1.602 nm, the excess loss is 0.001 dB. With a loaded linewidth of just 0.044 nm, one channel spacing spans twenty linewidths. The limit is not adjacent-channel leakage, but the FSR running out of room. Note that this is bus transmission of an all-pass ring, not drop-port channel isolation.
+
+## How far electrical and thermal tuning reach
+
+Depletion phase at −2 V is 0.989 π/cm. Over a 62.83 µm circumference, that phase shift moves the resonance by only **0.030 nm**—about 70% of one loaded linewidth, and 4% of a 100 GHz channel spacing. Depletion works for modulating around the dip (in Chapter 6, sitting on the 0 V dip moves transmission from −9.75 dB to −1.69 dB at −2 V). It cannot move this ring from one channel to the next.
+
+Thermo-optic tuning uses the textbook dn/dT = 1.87×10<sup>−4</sup> /K, multiplied by this rib's 0.684 silicon field fraction and divided by n<sub>g</sub>:
+
+<p class="eq">dλ/dT = 1550 nm × 0.684 × 1.87×10<sup>−4</sup> / 3.93971 = 0.050 nm/K</p>
+
+Shifting by 0.801 nm takes **16 K**. Shifting across the entire 9.71 nm FSR takes **193 K**. On the 1 cm straight rib, 10 mW raised the rib temperature by 0.142 K while the substrate drew back 9.82 mW. If thermal resistance scaled inversely with length, a 63 µm ring at 16 K would take roughly **7 mW**. Heat from a ring spreads radially rather than off an infinitely long straight waveguide, so 7 mW is only an extrapolation from that straight-rib measurement, not a new thermal solve of the ring itself.
+
+The Mach–Zehnder remains available as a standalone link: at 1 cm, 6.84 dB insertion loss at 0 V and 23.2 dB relative extinction at −2 V. It has no FSR and is not bound by this 11-channel grid.

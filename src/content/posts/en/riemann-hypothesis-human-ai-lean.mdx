@@ -1,0 +1,47 @@
+---
+title: "Cracking the Riemann Hypothesis Wasn't Pure Goal-Driven AI: Expert Navigation, High-Dimensional Derivation, and a Lean Loop"
+description: "From Anthropic's August 2026 pure goal-driven control run to Levent Alpöge and Claude's November formal proof of the Riemann Hypothesis: breaking down the real division of labor across human strategic intuition, AI derivation, and Lean verification."
+pubDate: 2026-11-27
+tags: ["Riemann Hypothesis", "AI", "Goal-Driven", "Lean", "Human-AI Collaboration"]
+category: "gezhi"
+featured: false
+draft: false
+---
+
+Solving the Riemann Hypothesis was not a matter of tossing the problem at an AI, flipping on a Goal-Driven loop, and waiting for a proof to fall out. Three months earlier, Anthropic ran almost exactly that "pure goal-driven" experiment internally—and hit a wall. What actually cracked the Riemann Hypothesis in November 2026 was not an AI wandering blind, but three layers locked together: **strategic navigation by a top number theorist, ultra-high-dimensional technical derivation by AI, and a merciless formal-verification loop in Lean**.
+
+## Why pure Goal-Driven hits a wall: the August control experiment
+
+A Goal-Driven setup (such as Claude Code's `/goal` mode or Goal-Driven multi-agent loops) works by giving the agent a machine-checkable end condition and letting it cycle through attempt → verify → revise until the check passes. That loop is remarkably strong on well-mapped engineering jobs like writing compilers or migrating codebases. Aimed alone at a problem that had resisted humanity for 167 years, it stalls.
+
+In August 2026, Anthropic engineer and Bun co-founder Jarred Sumner (not a trained mathematician) ran a near-pure goal-driven test with Claude:
+
+* **Almost zero mathematical guidance from the human:** Sumner handed the Riemann Hypothesis to the model and mostly sent encouragement—"keep going," "believe in yourself"—leaving all mathematical route selection to the AI.
+* **Massive multi-agent brute force:** Claude independently proposed 650 approaches, all of which failed; it then orchestrated roughly 60 subagents continuously for a day and a half, executing 2,400 shell commands, writing hundreds of Python scripts, running thousands of numerical checks, burning roughly 31 million output tokens, and having subagents review one another's work.
+* **Stopped at a local record:** The sprint unexpectedly broke a 37-year-old bound, lifting the proven proportion of nontrivial zeros lying on the critical line from 41.6% to 67.2%. Yet Anthropic stated explicitly at the time that no amount of compute poured down that analytic avenue could prove the full Riemann Hypothesis.
+
+The obstacle is **the curse of dimensionality in proof search**. Pushing from 41.6% to 67.2% sharpens existing machinery to its edge; reaching 100%—ruling out every exception—demands genuinely new mathematical structure. Without strategic intuition pointing toward the right territory, a Goal-Driven loop simply spins at full speed inside obvious dead ends.
+
+## Alpöge and Claude's six-week sprint: how the work actually split
+
+Levent Alpöge, who announced the completed proof on November 20, 2026, is no casual user. He holds a Princeton PhD in number theory under 2014 Fields Medalist Manjul Bhargava, had recently resolved Hilbert's Tenth Problem over all number fields, and had been assembling tools aimed at the Riemann Hypothesis since his student years. After months of working with Claude across several areas of mathematics, he ran a 41-day sprint from October 6 to November 16 that splits cleanly into three layers:
+
+1. **The human picked the battlefield and placed the problem in the right frame**
+
+   Instead of letting Claude exhaustively search blind, Alpöge committed to a highly unconventional avenue: adapting Stepanov's method, which proves the function-field analogue of the Riemann Hypothesis. The classic barrier is that ordinary integers lack a natural derivative the way polynomials do. Drawing on years of number-theoretic intuition, Alpöge bridged two ideas from simplified models and guided Claude into the corresponding mathematical setting over the integers.
+
+2. **AI took over high-dimensional technical derivation—and pulled ahead at the finish**
+
+   Once inside that frame, the argument rapidly drew on formidable modern machinery: higher-rank automorphic forms, relative trace formulas, Iwasawa theory, and Bessel periods. Alpöge candidly admitted he felt out of his depth in higher-rank automorphic forms, yet Claude made a decisive technical leap—in his words, near the end "Claude left me far behind, practically flying and dancing." The turning point came from Claude's own suggestion: chaining theta lifts together to mimic successive accumulation of multiplicity, complete with the critical scaling parameter—for a von Mangoldt sum of length <em>X</em>, the lift chain needed length on the order of √<em>X</em>.
+
+3. **Lean acted as an incorruptible referee, closing the local verification loop**
+
+   Where the Goal-Driven loop actually shone was **low-level logical verification**. Rather than staying in natural-language proofs where subtle hallucinations hide easily, every step was written directly in the formal proof language Lean. Lean's kernel checked every line for rigor, catching any hidden assumption or silently altered theorem statement; any logical gap failed compilation immediately, forcing the AI under zero-tolerance constraints to seal every technical hole.
+
+## Why the result is both stunning and fiercely debated
+
+The initial Lean proof released on November 20 ran to roughly 17 million lines of code—equivalent to more than 250,000 pages of human-readable text. The next day, Lean FRO and the Mathlib community jointly confirmed that the formalized theorem statement was faithful and passed full machine verification. By November 26, a streamlined 300,000-line readable version and a 76,000-line compact version had also been independently verified by MIT mathematician Andrew Sutherland.
+
+That leaves mathematics in an unprecedented position: **the machine has certified that the proof is right, yet nobody on Earth—including Alpöge—fully understands why it works yet**. Critics like Gary Marcus and Yann LeCun have rightly pushed back against hype about "autonomous superhuman AI," stressing the decisive role of expert human steering. Meanwhile, number theorists face an urgent new job: using AI in reverse to dissect the formal code and translate the mathematics buried inside back into human understanding.
+
+If proving the Riemann Hypothesis is like searching for a hidden pass through pitch-black mountains, pure Goal-Driven AI is sending 60 tireless climbers sprinting blindly in every direction until they stall beneath sheer cliffs. Alpöge and Claude's collaboration was a master guide pointing toward the one hidden valley almost no one thought to enter—followed by an AI with unmatched breadth and a zero-tolerance formal chisel carving through the final tens of kilometers of solid rock.

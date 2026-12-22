@@ -1,0 +1,45 @@
+---
+title: "Chapter 9: A 1 cm Single-Ended Mach–Zehnder — 6.84 dB In, 23.2 dB Extinction"
+description: "Corresponding to Chapter 9 (Photonic Circuit Modeling) of Silicon Photonics Design: From Devices to Systems. Builds a compact model from Chapter 6's pn rib without launching a new solver. At 1 cm with ideal 50/50 splitters and reverse bias on one arm only: 6.84 dB insertion loss at 0 V, 23.2 dB relative extinction at −2 V. At 8 mm, −2 V reaches only 0.79π."
+pubDate: 2026-12-01T11:00:00
+tags: ["MZI", "modulator", "compact-model"]
+category: "siph"
+featured: false
+draft: false
+---
+
+## Mapping to the textbook
+
+This note corresponds to **Chapter 9, Photonic Circuit Modeling**, of *Silicon Photonics Design: From Devices to Systems*. Every device number comes from [Chapter 6](/posts/siph-ch6-modulator/). No new optical or electrical device-level solver runs were launched for this chapter.
+
+| Content in Chapter 9 of the textbook | This note |
+| --- | --- |
+| Distilling waveguides and phase shifters into cascadable compact models | Built a single-ended Mach–Zehnder |
+| Splitters and combiners | Treated as ideal, lossless 50/50. No new Y-branch solve |
+| How phase and loss enter the equations | Phase from the FDE real part, loss from full-space overlap. The two paths are not mixed |
+| Putting a microring's κ into a circuit | Cites Chapter 6's open arc. Multi-channel layout is in Chapter 13 |
+| Parasitic extraction from layout and electro-optic co-simulation | Not done |
+
+## Where each term in the equation comes from
+
+Both arms are Chapter 6's pn rib, of length L = 1 cm. Reverse bias is applied to only one arm. The incident field splits evenly across an ideal 50/50 splitter and recombines at the output. Power loss enters as field-amplitude attenuation: 6.835 dB/cm at 0 V and 5.74 dB/cm at −2 V, both from full-space overlap. Substituting the FDE imaginary part's 10.01 dB/cm would push 1 cm insertion loss from 6.84 dB to roughly 10 dB and skew extinction along with it. Chapter 6 already established that the imaginary part is a silicon-only average.
+
+Phase is applied only to the biased arm. The FDE real part at −2 V gives 0.989π, and the calculation uses 0.989π verbatim rather than rounding "close to π" up to π. At 0 V, the two arms are in phase, so insertion loss is simply 1 cm of waveguide loss: **6.84 dB**. At −2 V, the phase difference is 0.989π and the two arms have slightly different losses; after summing, the output sits **30.0 dB** below input. Subtracting the two gives a relative extinction of **23.2 dB**.
+
+| State | Relative to input | Source of phase |
+| --- | ---: | --- |
+| 0 V, arms in phase | 6.84 dB insertion loss | No phase difference |
+| −2 V | 30.0 dB insertion loss | FDE real part, 0.989π |
+| Extinction relative to 0 V | 23.2 dB | Difference of the two rows above |
+
+Because the two arm losses are unequal, the output would not hit zero even at an exact π shift. The field amplitude of the 0 V arm scales as exp(−α<sub>0</sub>L/2), while the −2 V arm scales as exp(−αL/2), where α<sub>0</sub> corresponds to 6.84 dB/cm and α to 5.74 dB/cm. Over 1 cm, that small imbalance stays inside the 23.2 dB extinction figure rather than being smoothed away.
+
+## Shorten the arm and extinction collapses first
+
+At 8 mm, the closest simulated bias to π is still −2 V, where the phase reaches only 0.79π. Relative extinction drops to **9.3 dB**. Hitting π with this FDE dataset requires roughly 1 cm and a bias of **−2.04 V**. Vπ·L remains 2.04 V·cm—the exact same number as Chapter 6's Round-2 real part.
+
+The ideal 50/50 splitter here does not fold in the Y-branch loss solved earlier. That Y-branch belongs to a separate geometry in [Symmetric Splitting Does Not Mean Low Loss](/posts/siph-y-mzi/). Grafting on an unverified splitting ratio here would turn the extinction into a hybrid of two different devices. The splitter therefore stays ideal, so all loss and phase belong solely to this rib.
+
+## Where the ring sits in this chapter
+
+Chapter 6's R = 10 µm rib all-pass ring can likewise be treated as a two-port block: |κ|<sup>2</sup> = 0.0192, round-trip field transmission 0.995, FSR = 9.71 nm, and loaded Q = 3.55×10<sup>4</sup>. It comes from an open-arc solve plus a circuit model, not a closed-ring FDTD. Chapter 9 does not yet array multiple rings into a transmitter; channel packing on this FSR is written up in [Chapter 13](/posts/siph-ch13-wdm/).

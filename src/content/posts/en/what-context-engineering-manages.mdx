@@ -1,0 +1,125 @@
+---
+title: "Context Engineering Isn't Just Prompting Renamed: It Manages What Fills the Window on Every Turn"
+description: "Prompt engineering asks how to phrase one request; context engineering manages what sits inside the whole window on each turn—what enters, what stays out, and in what order. Once an agent starts running, most tokens in the window weren't written by you. Walking through a long photo-sorting job covers four core levers and seven counterintuitive habits."
+pubDate: 2026-12-05
+tags: ["Agent", "Context", "AI"]
+category: "gezhi"
+featured: false
+draft: false
+---
+
+The first time I heard the phrase "context engineering," I had the same reaction as everyone else: isn't this just prompt engineering wearing a pricier suit? Two years ago everyone taught how to phrase a better prompt; slap a new label on the same craft and you can sell a fresh round of courses.
+
+Later I realized that skepticism was only half right. The label really does sound like marketing—yet what it points to is genuinely different from wording a single prompt well. The clearest way to see what it manages is to watch what happens inside the window during one long, real task.
+
+## A weekend photo-sorting job
+
+Suppose you have a ten-year-old external hard drive holding roughly 20,000 photos: exports from three old phones, copies from two cameras, and a batch of old photo albums scanned into digital files a few years back. You ask a coding agent to organize it. Your requirements are clear: sort into folders by year and month, rename each file by capture timestamp, move duplicates into a separate folder rather than deleting them—never delete a single original—and produce a manifest listing every photo whose capture date cannot be determined.
+
+Trying to be thorough, you paste a long article on how photo metadata stores capture dates before kicking off, paste the full transcript from last year when you organized a different drive, and dump a text file listing every filename on the disk. Just in case, you also install a cloud-photo plugin that connects to your online gallery.
+
+Over the next two hours the agent gets a lot done—and runs into a string of problems. For a stretch it searches your cloud gallery instead of the external drive. Following last year's habit, it creates folders down to the day level even though you asked for year and month. Midway through, its script throws errors on iPhone photos, filling the screen with red tracebacks that tempt you to wipe the slate. In the second half, it stops appending entries to the "unknown date" manifest. And every scanned album photo ends up renamed to 2019—the date the scans were created.
+
+Looking back, not one of those failures came from sloppy wording. Your prompt was clear from start to finish. What broke was the full window of text the model saw on each turn.
+
+## Most of the window wasn't written by you
+
+An [earlier note](/posts/context-rots-first/) explained that a model holds no session state: on every turn it bundles the system prompt, tool definitions, project rules, chat transcript, files read, and command outputs, rereading the entire package from top to bottom before choosing the next action. That note examined how rereading erodes corrections in the middle. Look at the same mechanism from a different angle: out of that entire bundle, how much did *you* write?
+
+In the photo-sorting job, your instructions total a few hundred words. Everything else is the agent's built-in system prompt, every tool's schema, the long article and old transcript you pasted, the ten-thousand-line filename list, and every chunk of stdout appended after each command. The Manus team cited a striking ratio in their field notes: their agent feeds roughly 100 tokens into the model for every 1 token it generates. While an agent works, the model spends almost all its effort reading—and almost everything it reads was placed there automatically by surrounding machinery rather than carefully written by a human.
+
+That is what context engineering manages. Anthropic's September 2025 essay states it plainly: context is the complete set of tokens the model reads for a given generation, and context engineering is curating and maintaining that token set under finite attention. Put even more bluntly: it governs what goes into the window on every turn, what stays out, in what form, and in what order.
+
+That draws a crisp boundary. Prompt engineering asks *how to phrase this message*; context engineering asks *what fills the entire window on this turn*. The first is one-off writing; the second is continuous triage happening every single turn—mostly performed on your behalf by the agent harness—and how well it is done determines whether the agent is still sharp two hours later.
+
+## Four levers
+
+Across teams building agents, the techniques group cleanly into four categories.
+
+**Write outside the window.** Rules, progress, and intermediate findings do not drift inside the transcript; they live in files—project instruction files like `AGENTS.md`, `CLAUDE.md`, or Cursor rules, agent scratchpads, and to-do lists. In the photo job, "never delete originals; move duplicates only" belongs in the rules file. Why that works is covered in detail in the chat-history note, so no need to repeat it here.
+
+**Retrieve on demand.** Rather than dumping everything potentially useful up front, give lightweight pointers and let the agent look up details when needed. This is the most counterintuitive lever; more on it below.
+
+**Compact.** When a thread grows long, summarize earlier turns into a compact block and continue. Claude Code's `/compact` and Cursor's automatic near-limit summarization live here. The hard part of compaction is deciding what to discard: Anthropic notes that Claude Code preserves architectural decisions, unresolved issues, and implementation details while dropping redundant tool outputs and keeping the five most recently read files. When compacting manually, you can tell it what to keep—for instance, "preserve every batch anomaly and how it was handled; drop raw command output." A lighter variant simply clears stale tool outputs: raw terminal output from forty steps ago rarely deserves to be reread.
+
+**Isolate.** Hand sub-tasks that produce sprawling, noisy output to a subagent with its own clean window, returning only a short conclusion. Duplicate detection fits this cleanly: hashing and comparing 20,000 photos dumps thousands of lines that only clutter the main thread, which needs just one line—"how many duplicate groups were found and which file in the root directory holds the list." Anthropic notes that a subagent may spend tens of thousands of tokens internally while returning only 1,000–2,000 to the parent.
+
+None of the four levers sounds exotic on paper. What gets interesting in practice is how many effective habits run straight against intuition.
+
+## Giving more reference material can make results worse
+
+Every piece you pasted before starting looked sensible in isolation: the article gave background, the old transcript held last year's lessons, the file listing showed the full landscape. Yet that old transcript is exactly why the agent built day-level folders. Last year's drive held fewer photos and you really did sort by day. That choice sat spelled out in the old chat while your new prompt mentioned "by month" once at the top; placed side by side, the model had no reliable way to tell which directive was stale.
+
+This is the thesis of Anthropic's essay: good context is the *smallest possible set of high-signal tokens* that maximizes the likelihood of the desired outcome. You want signal density, not raw volume. Every extra paragraph does not merely consume space—it competes for attention, and anything stale, tangential, or loosely related can be acted upon in some later turn. The model already knew standard photo metadata formats from pre-training; the ten-thousand-line filename dump could be queried anytime. Low signal, high cost.
+
+To be clear, "small" does not mean "terse." Anthropic underscores this too: every essential fact must be present. Telling the agent that scanned albums exist on the drive—and that their capture dates are *not* stored in EXIF metadata—is mandatory. Trim noise, never facts.
+
+## Installing more tools makes tool selection worse
+
+You enabled the cloud-photo plugin "just in case." Once enabled, its tool schema sits inside the window on every turn advertising that it can "search photos." The agent's built-in tools could already scan the hard drive and read metadata; now there is an overlapping capability. Ask it to "find the 2014 photos," and two plausible paths sit side by side—so for a while it takes the wrong one.
+
+Anthropic puts this sharply: if a human engineer cannot definitively say which tool applies in a given situation, do not expect an agent to do better. Manus is blunter still: overload an agent with tools and "the more equipped it gets, the dumber it becomes." Every extra plugin adds schema tokens and another fork where selection can misfire.
+
+So disable unrelated plugins before starting a task, especially any that overlap with built-in tools. Notice the timing: *before* starting. The next section explains why.
+
+## Leave the prefix alone so the cache hits
+
+[Another note](/posts/ai-chat-history-vs-kv-cache/) covered how providers cache already-computed prompt prefixes so identical openings are not recomputed on the next turn. Here is what that implies for context engineering: prefix caching matches strictly from token one. Change a single character near the start, and everything after it must be recomputed.
+
+For an agent, that bill matters enormously. At a 100:1 read-to-write ratio, almost all cost and latency goes to reading input. Manus illustrated this with Claude Sonnet's pricing at the time: $0.30 per million cached input tokens versus $3.00 uncached—a tenfold gap—alongside noticeably slower time to first token on a cache miss.
+
+And what lives right at the front of the window? The system prompt, tool schemas, and project rules. That makes several innocent-looking mid-task edits surprisingly expensive. Halfway through sorting, you switch to a cheaper model for renaming—caches are per-model, so you start cold. You remember to disable the cloud-photo plugin—tool schemas sit near the top, invalidating everything behind them. You edit the rules file mid-run—either the harness only loads rules at session start (so the model never sees your edit) or the prefix shifts and busts the cache. Manus cites an even subtler trap: putting a per-second current timestamp at the very top of the system prompt guarantees a 0% cache hit rate on every single turn.
+
+The habit is one line: lock the prefix before starting, and append new information at the end. Pick your model, plugins, and rules up front; inject mid-task discoveries in chat, and fold durable lessons into the rules file once the job finishes.
+
+## Hand over paths and let it inspect, instead of pasting whole files
+
+Back to that ten-thousand-line filename dump. Intuition says the agent needs the whole picture before acting. In reality, an agent inspects the landscape far better on its own: count files per folder, group by extension, sample EXIF headers across a few files per group. Those commands produce a few dozen lines—far more informative than ten thousand raw paths, because every line answers a specific question.
+
+Anthropic calls this "just-in-time" retrieval: keep lightweight identifiers—file paths, URLs, stored queries—in context and pull contents via tools only when needed. Claude Code works this way in hybrid form: `CLAUDE.md` loads up front while repository files are searched and read on demand, inspecting slices or targeted queries rather than swallowing entire datasets.
+
+There is a quieter bonus: structure itself carries signal. A folder named `scans` whose files all share one creation date tells a story the agent spots naturally while exploring—clues that get flattened away when you paste raw contents in bulk.
+
+Manus extends the same idea to compaction: drop a webpage's body from context as long as its URL remains; drop a file's contents as long as its path remains. Compaction stays reversible because anything dropped can be re-fetched. In daily work, ask the agent to write long artifacts to disk and leave a single line in chat ("manifest written to X") instead of dumping a thousand-row table into the thread.
+
+## Keep errors the agent triggers itself
+
+When the script blew up on iPhone photos, staring at walls of red tracebacks tempts you to suppress error output or rewind before the failure—especially if you just read [the note on rewinding instead of correcting](/posts/rewind-dont-correct/).
+
+Here, wiping the error is the wrong move. That traceback proves one specific fact: the library it tried cannot parse iPhone's default image format. Reading the error, the agent switches libraries and sails through thousands of iPhone photos cleanly. Rewind and erase the error, and nothing in context warns against that dead end—so the model is likely to pick the exact same library and hit the exact same crash. Manus calls this one of their highest-leverage rules—"erasing failures erases evidence": seeing a failed action paired with its traceback naturally shifts the model's distribution away from repeating it.
+
+This does not contradict the rewind rule; the difference is *what stays in context* and *who holds the missing fact*.
+
+Rewinding applies when the agent—lacking business context only you know—produces a working, confidently argued wrong solution. What sits in context is a concrete positive exemplar opposed only by your abstract "no," and the missing facts (table size, timezone) live in your head. Rewinding lets you supply your missing facts cleanly.
+
+An execution error in a tool loop is the opposite. What sits in context is "tried X; environment returned hard failure for reason Y"—an explicitly labeled counterexample the model will not imitate—and the corrective signal lives inside the traceback itself. Rewinding throws away that signal.
+
+One question separates the two: *whose missing information is it?* If it is yours, rewind and write it into the prompt. If it came from the environment, leave it in context so the model can read it. Once the loop clears the hurdle, compress those dozens of error lines into one sentence ("use library Y for iPhone HEIC timestamps") in notes or rules, and discard the raw stack trace—the same distillation step as carrying back a single finding after a rewind.
+
+## Have it rewrite its to-do list repeatedly
+
+In the second half of the job, the agent stopped updating the "unknown date" manifest. No mystery there: you stated that requirement two hours earlier at the top, and hundreds of command outputs now push it squarely into the low-attention middle.
+
+Manus solved this with a trick that looks redundant at first glance: on complex tasks, their agent creates a to-do file and *rewrites the entire file* as steps finish, checking off completed items and leaving pending ones. They note this is not a quirk—their average task runs around 50 tool calls, long enough for drift to set in. Rewriting the file recites the entire plan back into the very tail of the context, right next to the next decision where attention is sharpest.
+
+Paired with a rules file, this bookends the whole execution trace. Rules anchor the front, where the model is trained to read standing constraints; the rewritten to-do list anchors the tail, where immediate focus sits. And because rewriting appends a fresh file version at the end without altering the prefix, it leaves prompt caching intact.
+
+Claude Code and Cursor both ship built-in to-do lists and reach for them automatically on long runs. One thing is still worth steering actively: do not let the list track only steps. A list reading "Batch 37: done" recites only progress; a list that carries your invariants on every update ("keep originals, move duplicates only, log undated photos") recites what you actually care about on every turn. On very long jobs, have the agent maintain that checklist as a real file on disk updated after every batch so it survives compaction and fresh threads alike.
+
+## Overly uniform history creates inertia
+
+Finally, those scanned album photos renamed to 2019.
+
+By the time the agent reached them, it had processed hundreds of batches of phone and camera photos with identical choreography: read timestamp, rename, move to folder. The window was packed with neat, repetitive action-observation pairs. When the scanned photos arrived with no capture timestamp, it reached straight for file creation time—the scan date—because the previous few hundred turns established one rhythmic pattern: *grab a date, apply it*.
+
+Manus devotes a whole section to this: *"Don't Get Few-Shotted."* Few-shot prompting is normally deliberate—giving examples so the model follows suit. Here, an agent's own history turns into an unintended few-shot prompt. Language models are relentless pattern-matchers; feed them a long streak of uniform turns and they keep marching in lockstep even after the pattern stops applying. Manus gives the example of batch-reviewing 20 resumes, where an agent falls into a mechanical rhythm simply from repetition; their internal fix is intentionally varying phrasing and structure across observations to break uniformity.
+
+As a user you cannot rewrite the harness's internal templates, but you can break uniformity from the outside. First, announce distinct data subsets up front and instruct the agent to pause and report whenever an input breaks the pattern. Second, process distinct subsets in separate passes—or a fresh thread carrying only your rules and checklist—so hundreds of prior batches' inertia does not follow along. Third, ask for a batch-end metric that forces inspection, such as "how many files in this batch lacked EXIF capture dates?" A counter that has been zero for a hundred batches suddenly jumping to hundreds catches the agent's own attention.
+
+## Back to the name
+
+Looking again at "context engineering," the name still feels slightly grand. Yet the reality behind it is concrete: once an agent starts running, your own words make up a tiny fraction of what the model reads on every turn. What surrounding mechanisms include, omit, position, and keep alive decides whether the agent at step 100 is still lucid, affordable, and aligned with your goal.
+
+Some of these levers are handled by your agent tool; others fall to you. The next time an agent drifts halfway through a long job, before agonizing over whether your prompt was phrased clearly enough, ask a simpler question: *what did it actually see in the window on that turn?*
+
+The two primary essays cited here are Anthropic's Applied AI team's [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) (September 2025) and Yichao 'Peak' Ji's [Context Engineering for AI Agents: Lessons from Building Manus](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus) (July 2025). Both are concise and well worth reading directly.

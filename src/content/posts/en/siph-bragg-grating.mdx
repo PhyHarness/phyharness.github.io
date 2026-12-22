@@ -1,0 +1,185 @@
+---
+title: "Bragg grating EME diverging as modes increase: isolating the Metal complex-mode instability"
+description: "A 220 nm SOI sidewall Bragg grating oscillated wildly in 3D EME even at 400 modes. Turning off conserve energy exposed a 2000% complex-mode cascade blowup; staying outside the unstable regime passed 16/16 convergence checks and was cross-checked against 3D FDTD."
+pubDate: 2026-11-28
+tags: ["EME", "FDTD", "SOI", "Bragg Grating"]
+category: "siph"
+featured: false
+draft: false
+---
+
+220 nm SOI, fully etched strip waveguide, buried completely in silica, with no silicon substrate.
+The nominal width is 500 nm, with symmetric rectangular sidewall corrugations of `δ = 20 nm` on both sides: wide section 540 nm, narrow section 460 nm, 50% duty cycle, pitch `Λ = 317.89 nm`, `N = 20` periods (grating length `6.3578 µm`), flanked by `2 µm` straight 500 nm access waveguides on each end.
+
+Running 3D EME to compute the TE0 reflectance `R_TE0` at 1552 nm and adding modes for a routine convergence check produced numbers that grew worse the harder I pushed them:
+
+- `M = 40`: `R = 0.08166`
+- `M = 80`: `R = 0.08168` (looked settled to `2 × 10⁻⁵`)
+- `M = 121`: `R = 0.07755`
+- `M = 160`: `R = 0.06264`
+- `M = 240`: `R = 0.08492`
+- `M = 320`: `R = 0.08684`
+- `M = 400`: `R = 0.09184`
+- Expanding the window from 4 µm to 5 µm (at the same `M = 320`): `R` dropped back to `0.07589` (`ΔR = −0.01095`)
+
+What made this genuinely deceptive was the power residual `1 − R_TE0 − T_TE0`: through every wild jump, it sat motionless near `0.0014`.
+
+**The problem was neither too few modes nor too small a 4 µm window.**
+The actual root cause: **a dielectric-loaded waveguide inside a Metal (PEC) box intrinsically supports pairs of complex modes (`n_eff = ±a + i b`) in Maxwell's equations. Cascading them across grating periods triggered a hundredfold numerical blowup, and `energy conservation = "conserve energy"` forcibly projected the exploded scattering matrix back onto a unitary matrix—disguising divergence as "not yet converged in mode count."**
+
+---
+
+## 1. Chapter 4 status and scope of this note
+
+Chapter 4 passive-device progress (following the passive-device framework of Lukas Chrostowski and Michael Hochberg, *Silicon Photonics Design: From Devices to Systems*, Cambridge University Press, 2015, chapter 4; the book supplies only the framework, while all simulations and data are independent local solves) stands as follows:
+
+| Device / batch | Status | Core conclusion or boundary |
+| --- | --- | --- |
+| Directional coupler / Y-branch / microring | Complete | Individual results and 3D FDTD / coupler batches archived |
+| Bragg grating Batch 1 (uniform cross-section FDE) | Signed off | 500 nm baseline plus `δ = 20/40/60/80 nm` wide/narrow `n_eff`, `n_g`, and initial pitch estimate `Λ_est2` |
+| Bragg grating Batch 2 (20-period 3D EME + convergence) | **Signed off** | Root cause isolated; safe modal basis and PML cross-check pass 16/16 single-variable convergence tests (`10⁻⁴–10⁻³` level) |
+| Independent 3D FDTD cross-check | **Compared** | Peak wavelength matches; quantifies the EME/FDTD amplitude gap on sharp high-contrast sidewalls (~22% difference in coupling strength) |
+| Bragg grating Batch 3 (`N` sweep, `κ` extraction, apodization / phase shift) | Not started | This batch does **not** invert `R = tanh²(κL)` for an official `κ` and does not call the 20-period bandwidth an infinite-grating stopband |
+
+This note records the root-cause investigation that pulled Batch 2 out of the "keep adding modes" dead end, along with the converged data and physical boundaries.
+
+---
+
+## 2. Turning off `conserve energy` exposes the blowup immediately
+
+Without modifying any signed-off project, I took an isolated copy of `neff_evidence_m400_v1.lms` (4 µm window, quarter-symmetric Metal boundaries: `y min = Anti-Symmetric`, `z min = Symmetric`, `y max = z max = Metal`, `5 nm` core refinement, `20 nm` outer mesh) and swept `override max modes` finely to trace a mode-truncation curve.
+
+Even with `conserve energy` still enabled, sharp spikes and deep troughs showed up immediately: `m = 23 → 70` stayed smooth between `0.0808` and `0.0821`, then **`m = 146` suddenly dropped by half to `R = 0.03988`**, `m = 147` jumped back to `0.06211` in a single mode, and `m = 190` shot up to `0.09112`—while `1 − R − T` remained frozen like a fake gauge at `0.0014`.
+
+Keeping geometry, mesh, and boundaries completely untouched, I changed **only `energy conservation` to `"none"`** and swept `m = 1..160` mode by mode. The whole picture fell open at once:
+
+| Truncation `m` | `R_TE0` (`ec = none`) | `T_TE0` (`ec = none`) | `R + T` | Mode character across `cell_1 / cell_2 / cell_3` |
+| ---: | ---: | ---: | ---: | --- |
+| 1 | 0.07704 | 0.95641 | 1.03345 | Single-mode overlap &lt; 1; 40 interfaces accumulate `+3.3%` non-passivity |
+| 23 | 0.08161 | 0.92744 | 1.00906 | All 23 purely propagating modes closed; converging toward 1 |
+| 40 | 0.08020 | 0.92300 | 1.00320 | Non-passivity error reduced to `+0.32%` |
+| **43** | **0.08017** | **0.92164** | **1.00181** | **Purely evanescent mode; cleanly converged to `0.18%` passivity** |
+| 44 | 0.02432 | 1.09182 | 1.11614 | First half of complex pair enters: `n_eff = −0.0014 + 1.447j` |
+| **45** | **12.37750** | **1.55393** | **13.93143** | **Second half enters: `+0.0014 + 1.447j`; `R` explodes 154× in one step** |
+| 160 | 15.55033 | 6.19751 | 21.74784 | Underlying scattering matrix fully blown up to `2175%` |
+
+At `m = 43` the system is nearly spotless (`R = 0.08017, T = 0.92164, R + T = 1.00181`); adding just two modes to **`m = 45`** blows reflectance from `0.080` to **`12.38`**.
+
+Switching to `"make passive"` does not save it either: it merely clips singular values hard to `≤ 1`, so `m = 146` still craters to `R = 0.03377` while inventing roughly 15% of fake loss (`T ≈ 0.77`). Meanwhile, `"conserve energy"` forces that already-diverged `R = 15.55, T = 6.20` matrix back onto the unitary sphere, so every additional higher-order complex pair moves the projected landing spot unpredictably. That was the entire mystery behind `M = 120 → 160 → 240 → 320 → 400` never settling down.
+
+---
+
+## 3. Single root cause: Metal-box complex quartets and single-interface singular-value explosion
+
+Why does `m = 44/45` hit so hard? Inspecting each cell's `neff` spectrum and power-orthogonality matrix `Pmatrix` lays out the mechanism directly:
+
+1. **True complex modes of a dielectric-loaded metal waveguide**: placing a high-index silicon core inside a lossless Metal (PEC) box gives rise to genuine Clarricoats–Taylor complex mode quartets `n_eff = ±a + i b` (for example, modes 44/45 in `cell_1` sit at `∓0.00142 + 1.44675j`; by `M = 400`, there are 88–100 complex modes).
+2. **Severe lack of power orthogonality**: each complex mode's self-power is purely imaginary (`P[i, i] = ±1j`), while the **cross-power between its conjugate partner is a large real number**:
+   - modes 44/45: `P[44, 45]` reaches `16.12`, `27.64`, and `9.03` in `cell_1 / cell_2 / cell_3`;
+   - by `M = 320–400`, `|P[287, 288]|` climbs as high as **`87.13`**.
+   - This also explains an earlier puzzle—why requesting 120 modes returned 121, and truncating the 121st mode shifted `R` by `0.00134`: modes 120/121 are a complex pair at `∓0.00494 + 3.05976j`, so hard-truncating at 120 split the pair in half.
+3. **Exact amplification factor measured on a single step**: building a standalone single-step `540 nm → 460 nm` model with ultra-short leads (10 nm) and inspecting the largest singular value of the internal scattering matrix `S_int` gives:
+   - `m = 23` (propagating modes only): `sv_max(S_int) = 1.004`, `max|S_ij| = 0.9997`;
+   - `m = 40..44` (includes weaker complex pair #31/#32, `P_off = 2.91`): `sv_max = 3.015`, with `max|S_ij| = 2.154` sitting on the `(31, 32)` cross term;
+   - **`m = 45` (complex pair #44/#45 enters)**: **`sv_max(S_int)` jumps in one step to `14.56`**, with its largest entry `|S(45, 44)| = 14.53` landing squarely on the complex-pair cross-transmission term.
+   - Do the arithmetic: mode 45 has `Im(n_eff) = 1.447`, so across half a period `Λ/2 = 158.945 nm` its evanescent decay is `exp(−2π × 1.447 × 158.945 / 1552) = 0.394`. **The net single-half-period amplification is `14.53 × 0.394 = 5.72 ≫ 1`.**
+4. **Periodic cascade detonation and control exclusions**:
+   - At `N = 1` period nothing looks wrong (`R = 0.00030`); at `N = 2` drift begins (`0.00099 → 0.00091`); by **`N = 5` periods**, `m = 45` blows up **2,280×** in place (`0.00556 → 12.802`).
+   - **Ruling out a `periodic groups` bug**: replacing the periodic reuse at `N = 5` with 12 explicitly unrolled independent cell groups matches the periodic-group run **digit for digit** across `m = 23..65` (blowing up identically at `m = 45` to `9.94505`).
+   - **Ruling out non-uniform mesh refinement and `conformal` meshing**: uniform 20 nm mesh, uniform 10 nm mesh (no `mesh_override`), and `staircase` meshing under Metal boundaries all still produce `10–12` complex modes (`max|P_off| = 14.6–33.2`) and all still blow up under `ec = none` (`R = 5.40–6.07`).
+
+---
+
+## 4. Decoupling window size and mode count: 4 µm and 5 µm already agreed
+
+Earlier, seeing `R = 0.08684` at 4 µm versus `R = 0.07589` at 5 µm (`ΔR = −0.01095`) at `N = 320` made the 4 µm window look too tight, prompting plans to scale mode count by window area (`320 × (5/4)² = 500`) to decouple them.
+
+Running the same full truncation sweep on an isolated copy of `neff_evidence_m320_w5um_v1.lms` clears that up completely:
+
+| Physical regime | 4 µm window | 5 µm window | Difference `|ΔR|` |
+| --- | --- | --- | ---: |
+| All propagating modes closed (zero complex modes) | `m = 23`: `R = 0.080819` | `m = 36`: `R = 0.080818` | **`1.0 × 10⁻⁶`** |
+| Pre-instability plateau | `m = 70`: `R = 0.082055` | `m = 100`: `R = 0.082271` | **`2.2 × 10⁻⁴`** |
+| Complex-mode instability trough (shifted by area ratio `1.56×`) | `m = 146`: `R = 0.039882` | `m = 240` (`146×1.56 = 228`): `R = 0.057297` | Same instability |
+| Historical signed point `N = 320` | `0.086841` (strong post-trough rebound) | `0.075890` (just exiting the 240 trough) | `0.01095` (artifact) |
+
+**Before the complex-mode instability enters, the 4 µm and 5 µm windows agree to the sixth decimal place (`1 × 10⁻⁶`) at propagating-mode closure.**
+The apparent `−0.011` window offset was simply two windows landing at different phases of the same complex-mode instability trough. Even finishing `N = 500` would only have ridden the rebound further away, never toward convergence.
+
+<Figure
+  src="/images/siph/bragg_convergence_and_root_cause.png"
+  alt="Left: EME mode-truncation curves for 4 µm and 5 µm Metal windows showing complex-mode instability troughs compared against the stable PML curve. Right: bar chart of four single-variable convergence deltas across four representative wavelengths."
+  caption="Left: same-origin complex-mode instability under Metal boundaries at 4 µm (m = 146) and 5 µm (m = 240) versus the safe zone and PML. Right: 16/16 single-variable convergence checks across four representative wavelengths, all well below the 0.01 threshold."
+  width={2430}
+  height={936}
+/>
+
+---
+
+## 5. Converged remedy and Batch 2 sign-off data
+
+Once the single root cause was pinned down, the fix was straightforward:
+
+1. **Eliminate negative-real-part complex modes at the source**: switching the outer boundaries from `Metal` back to **quarter-symmetric 12-layer PML** (`qsym_pml`) immediately drives the count of `Re(n_eff) < 0` complex modes to zero (`negRe = 0`). Even under **`energy conservation = "none"`**, `m = 1 → 60` converges smoothly to passive values (`R = 0.08234, T = 0.91534, R + T = 0.9977`), differing from `conserve energy` (`R = 0.08216, T = 0.91447`) by only `0.00018`.
+2. **Safe-basis broadband sweep plus PML cross-verification**: the full dispersive broadband sweep (51-point coarse scan across 1500–1600 nm + 41-point 0.2 nm fine scan + 13-point 0.1 nm peak check + 12-point equal-length 500 nm straight-waveguide baseline) uses `qsym_metal (M = 36)`, strictly below the complex-mode blowup threshold and nearly 8× faster than PML; at four representative wavelengths (`1530 / 1550 / 1552 / 1570 nm`), a full single-variable convergence matrix verifies `M = 40`, `2.5 nm` local mesh, an area-matched `5 µm` window, and `qsym_pml (M = 60)`.
+
+Core results:
+
+- **Straight-waveguide baseline (equal length `10.3578 µm`)**: across the full band, `max(R_TE0) = 2.424 × 10⁻³⁰` and `T_TE0 = 1.0000000000`.
+- **20-period grating spectrum (no `R + T > 1` violations; Palik imaginary index is 0 across the band)**:
+  - Coarse-scan peak: `1552.00 nm`, `R_TE0 = 0.081494`, `T_TE0 = 0.917050`
+  - Both the 0.2 nm fine scan and 0.1 nm peak check lock onto **`1551.80 nm`**, **`R_TE0 = 0.081496`**, **`T_TE0 = 0.917040`**, `1 − R − T = +0.001464` (`Δλ_peak = 0.00 nm`, `ΔR_peak = 0.000000`).
+- **4 wavelengths × 4 single-variable checks = 16/16 PASS** (Batch 2 threshold `|ΔR|, |ΔT| < 0.01`):
+
+| Check | 1530 nm (`ΔR / ΔT`) | 1550 nm (`ΔR / ΔT`) | 1552 nm (`ΔR / ΔT`) | 1570 nm (`ΔR / ΔT`) |
+| --- | --- | --- | --- | --- |
+| Modes `M=36 → 40` | `+0.00009 / -0.00009` | `+0.00015 / -0.00015` | `+0.00016 / -0.00016` | `+0.00008 / -0.00008` |
+| Mesh `5 → 2.5 nm` | `-0.00016 / +0.00016` | `-0.00022 / +0.00022` | `-0.00022 / +0.00022` | `-0.00009 / +0.00009` |
+| Window `4 → 5 µm` | `+0.00016 / +0.00056` | `+0.00032 / -0.00018` | `+0.00030 / -0.00036` | `+0.00012 / -0.00076` |
+| Boundary `Metal M=36 → PML M=60` | `+0.00033 / -0.00130` | `+0.00066 / -0.00251` | `+0.00067 / -0.00258` | `+0.00049 / -0.00269` |
+
+Under pure `qsym_pml (M = 60)` at `1552 nm`, single-variable perturbations likewise sit at the `10⁻⁴` level: `|ΔR| = 8 × 10⁻⁵` for `M = 40 → 60`, `|ΔR| = 2.2 × 10⁻⁴` for `5 → 2.5 nm` mesh, and `|ΔR| = 1.1 × 10⁻⁴` for a `4 → 5 µm` window.
+
+<Figure
+  src="/images/siph/bragg_spectrum_and_baseline.png"
+  alt="Left: 1500-1600 nm EME spectrum of the 20-period Bragg grating, straight-waveguide baseline, and 3D FDTD comparison. Right: 0.2 nm and 0.1 nm fine scans around the reflectance peak."
+  caption="Left: full dispersive EME spectrum across 1500–1600 nm, 500 nm straight-waveguide baseline, and 3D FDTD cross-check. Right: peak locked at 1551.80 nm (R = 0.08150, T = 0.91704)."
+  width={2430}
+  height={936}
+/>
+
+<Figure
+  src="/images/siph/bragg_geometry_and_eme_field.png"
+  alt="Top: 20-period Bragg grating geometry and port reference planes. Bottom: normalized EME reconstructed field |E|² at 1551.80 nm."
+  caption="Top: 20-period grating with left and right port reference planes. Bottom: EME reconstructed |E|² at 1551.80 nm (reference layout view, not FDE or 3D FDTD), showing clear standing-wave interference in the input lead."
+  width={2250}
+  height={1152}
+/>
+
+---
+
+## 6. Hold the celebration: a sobering check from independent 3D FDTD
+
+After closing EME convergence, I ran an independent cross-check in **3D FDTD** on the exact same 3D geometry and materials (`qsym PML`, verifying identical rectangle dimensions, port `n_eff = 2.44268`, and Palik fitted index against EME). The comparison is worth recording in full:
+
+| Solver & configuration | Periods `N` | Peak / ref λ | `R_TE0` | `T_TE0` | `1 − R − T` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 3D EME (`qsym_pml M=60`, `5 nm`) | 20 | 1552.00 nm | 0.08216 | 0.91447 | +0.00337 |
+| 3D EME (`qsym_metal M=36`, `5 nm`) | 20 | 1551.80 nm | 0.08150 | 0.91704 | +0.00146 |
+| **3D FDTD (`dx=13.25 nm, dy=dz=10 nm`, Palik)** | **20** | **1552.39 nm** | **0.13275** | **0.86583** | **+0.00143** |
+| 3D EME (`qsym_pml M=60`, `5 nm`) | 5 | 1552.00 nm | 0.00579 | 0.99173 | +0.00248 |
+| **3D FDTD (`dx=7.95 nm, dy=dz=5 nm`, exact constant index)** | **5** | **1551.34 nm** | **0.00982** | **0.98798** | **+0.00221** |
+| **3D FDTD (`dx=3.97 nm, dy=dz=5 nm`, exact constant index)** | **5** | **1551.34 nm** | **0.00954** | **0.98824** | **+0.00222** |
+
+Two solid conclusions come out of this table:
+
+1. **Peak wavelength, bandwidth, and residual agree closely**: EME peaks at `1551.80 nm`, 3D FDTD at `1552.39 nm`, both first-null spacings match the physical `N = 20` length, and `1 − R − T` sits in the same `0.0014–0.0034` band.
+2. **Reflectance amplitude carries roughly a 22% model gap in coupling strength**: at `N = 5`, 3D FDTD tightens to `R = 0.00954` as `dx = 7.95 → 3.97 nm` (corresponding to `~0.133–0.139` at `N = 20`), sitting above the converged EME plateau of `0.00579` (`0.082` at `N = 20`). On a sharp 90° silicon/silica sidewall step with `Δε ≈ 10`, the true electromagnetic field develops Meixner dielectric-wedge corner singularities on spatial scales far smaller than the `40 nm` corrugation depth. Expanding that corner near field completely requires evanescent modes at very high transverse wavenumbers (`Im(n_eff) ≫ 10`), which a finite EME modal basis truncates—and under Metal boundaries, the complex-mode wall at `m = 45` stops you long before you could ever chase them with mode count.
+
+---
+
+## 7. Three engineering lessons worth keeping
+
+1. **Never judge EME convergence solely from `1 − R − T` under `conserve energy`**: whenever high-mode-count results oscillate, the very first check is switching `energy conservation = "none"` to see if the bare scattering matrix explodes at a specific mode index, while inspecting the largest off-diagonal entries of `Pmatrix`.
+2. **Metal boundaries do not become monotonically more accurate as mode count grows**: Clarricoats–Taylor complex mode pairs in a dielectric-loaded Metal box go unstable under periodic cascading. For periodic silicon photonics devices in EME, either use **quarter-symmetric PML** to eliminate negative-real-part complex modes, or cap the Metal basis strictly below the first high-`P_off` complex pair.
+3. **Keep the division of labor between EME and 3D FDTD clean**: Batch 2's numerical stability and EME convergence loop are now closed. Moving into Batch 3 (period-length sweeps, apodization and phase-shift designs, and tapeout-grade `κ` calibration), the sound workflow is to calibrate absolute `κ` with **fine-mesh 3D FDTD (single-period band structure or short-grating benchmark)**, then run long devices and parameter sweeps efficiently with **safe-basis or PML EME**.

@@ -4,7 +4,7 @@ import PostLayout from '~/layouts/PostLayout.astro';
 import { loadPosts } from '~/lib/posts';
 
 export async function getStaticPaths() {
-  const posts = await loadPosts('en');
+  const posts = await loadPosts('zh');
   return posts.map((post) => ({
     params: { slug: post.id },
     props: { post },

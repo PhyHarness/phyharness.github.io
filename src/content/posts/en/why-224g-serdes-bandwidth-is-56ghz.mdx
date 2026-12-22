@@ -1,0 +1,148 @@
+---
+title: "Three questions RF engineers always ask about high-speed digital: why 224G SerDes needs only 56 GHz of physical bandwidth"
+description: "Bridging narrowband RF intuition and broadband baseband thinking: how 224 Gbps PAM4 bit rate, 112 GBaud symbol rate, and 56 GHz Nyquist bandwidth map to each other, and how high EM extraction actually needs to go."
+pubDate: 2026-11-19
+tags: ["224G", "SerDes", "PAM4", "Nyquist", "Signal Integrity"]
+category: "hsd"
+featured: false
+draft: false
+---
+
+Engineers trained in RF and microwave circuits almost always hit a sharp mental collision the first time they encounter an ultra-high-speed SerDes link like 224 Gbps PAM4 — often getting stuck in three seemingly airtight contradictions:
+
+- **Question 1 (the double-sampling trap)**: 224 Gbps means 224 billion bits per second. Even with PAM4 (2 bits per symbol), the line still switches 112 billion times per second (112 GBaud). By the Nyquist sampling theorem, reconstructing a waveform without distortion requires at least 2 samples per cycle — so shouldn't the ADC sample rate be 112 G × 2 = **224 GSps**?
+- **Question 2 (the four-level staircase trap)**: PAM4 has 4 voltage levels (0, 1, 2, 3). If the waveform steps cleanly from low to high as 0 → 1 → 2 → 3 → 0..., climbing from 0 to 3 takes 3 UI — so isn't the signal frequency 1 / (3 UI)?
+- **Question 3 (Nyquist bandwidth vs. EM extraction ceiling)**: Why do signal integrity (SI) engineers insist that the "Nyquist frequency" of 224G is 56 GHz and treat it directly as the channel's "physical bandwidth"? And when extracting S-parameters in a 3D full-wave EM solver, do you actually need to sweep all the way to 224 GHz?
+
+None of these doubts stem from shaky math. They arise from a context mismatch between RF's **narrowband carrier mindset** and high-speed digital's **ultra-wideband baseband mindset**.
+
+Put the conclusion up front: 224 Gbps is the bit rate, 112 GBaud is the symbol rate, the signal's core physical bandwidth (Nyquist frequency) is only 56 GHz, the receiver ADC needs only 112 GSps, and 3D EM extraction up to 112 GHz ~ 168 GHz is completely sufficient — you never need to extract to 224 GHz.
+
+Let's walk through each layer cleanly.
+
+## 1. Clearing the First Fog: Why Is the Fundamental of 224 Gbps Only 56 GHz? (Where Did the Extra Factor of 2 Go?)
+
+Follow the signal down the physical link one step at a time:
+
+- **Bit Rate → Symbol Rate (Baud Rate)**:
+
+  224 Gbps does indeed transmit 224 × 10<sup>9</sup> binary bits per second, averaging 4.46 ps per bit. Modern 224G SerDes, however, uses PAM4 (4-level pulse amplitude modulation), encoding 2 bits onto 4 voltage levels (Gray-coded 00, 01, 11, 10). The physical line therefore only switches voltage 224 ÷ 2 = **112 billion** times per second — a symbol rate of <em>R</em><sub>s</sub> = 112 GBaud, with each symbol interval (1 UI, Unit Interval) lasting 8.93 ps.
+
+- **The key shift: 1 level transition (1 UI) ≠ 1 full sinusoidal cycle!**
+
+  RF engineers instinctively land on 224 GHz because they equate "112 billion transitions per second" with "a 112 GHz sine wave."
+
+  In reality, consider the fastest alternating pattern possible in a 112 GBaud stream — flipping between the highest level (3) and lowest level (0) on every single UI (3 → 0 → 3 → 0...):
+
+  - Holding at high level 3 for 1 UI (8.93 ps) is only **half a cycle**;
+  - Holding at low level 0 for 1 UI (8.93 ps) is the **other half-cycle**;
+  - One high plus one low forms 1 complete square-wave period of 2 UI = 17.86 ps.
+
+The fundamental frequency of this fastest toggling pattern is therefore:
+
+<p class="eq"><em>f</em><sub>N</sub> = 1 / (2 UI) = <em>R</em><sub>s</sub> / 2 = 112 GHz / 2 = 56 GHz</p>
+
+Now check it backward with the Nyquist sampling theorem (2× sampling): since the highest fundamental sine wave traveling through the channel is only 56 GHz, how fast must the receiver ADC sample to reconstruct it without aliasing?
+
+<p class="eq"><em>f</em><sub>s</sub> = 2 × 56 GHz = 112 GSps</p>
+
+112 GSps is exactly **1 sample per UI**. Everything locks together. Getting 224 GHz came solely from mistaking half a cycle (1 UI) for a full cycle and multiplying by 2 twice.
+
+| Core Parameter | Value | Physical Meaning | Time Scale |
+|---|---|---|---|
+| Bit Rate (<em>R</em><sub>b</sub>) | 224 Gbps | Binary 0/1 information transmitted per second | 1 bit = 4.46 ps |
+| Symbol Rate (<em>R</em><sub>s</sub>) | 112 GBaud | Voltage-level transitions per second under PAM4 | 1 UI = 8.93 ps |
+| Nyquist Frequency (<em>f</em><sub>N</sub>) | 56 GHz | Fundamental frequency of fastest toggling pattern (3-0-3-0) | 1 period = 2 UI = 17.86 ps |
+| ADC Sample Rate (<em>f</em><sub>s</sub>) | 112 GSps | 2× Nyquist sampling of the 56 GHz fundamental | 1 sample per UI |
+| EM Extraction Ceiling (<em>f</em><sub>max</sub>) | 112 ~ 168 GHz | Covers first spectral null (2<em>f</em><sub>N</sub>) through 3rd harmonic (3<em>f</em><sub>N</sub>) | Captures > 90% of signal energy |
+
+## 2. Clearing the Second Fog: With 4 PAM4 Levels, Doesn't Stepping 0-1-2-3 Take 3 UI?
+
+This is the second intuitive trap for engineers coming from pure RF. It combines a counting slip with a difference in modulation mechanics:
+
+### 1. The counting slip: 0, 1, 2, 3, 0... is 4 UI, not 3 UI
+
+Suppose a transmitter actually outputs the periodic staircase 0 → 1 → 2 → 3 → 0 → 1 → 2 → 3..., holding each level for 1 UI. Climbing from 0 to 3 crosses 3 rising edges (0→1, 1→2, 2→3), but level 3 still has to dwell for 1 UI before dropping back to 0.
+
+Four fence posts in a loop have four intervals. The full period of a 0-1-2-3 staircase is 4 UI = 35.71 ps, whose fundamental frequency is only 28 GHz (112 GHz / 4).
+
+### 2. The real difference: PAM4 is not a staircase DAC — it jumps randomly every UI
+
+In RF waveform synthesis or a DDS generator, 4 quantization levels indeed step sequentially through 0 → 1 → 2 → 3 to trace out one cycle of a waveform.
+
+In a high-speed digital SerDes, 0, 1, 2, and 3 are not four sample points along one periodic wave; they are four independent 2-bit symbols. Every 8.93 ps (1 UI), the transmitter takes the incoming pair of random bits and drives the line straight to the target voltage, with no need to pass through intermediate levels.
+
+When the data stream alternates between 00 and 10, the line voltage swings directly as 0 → 3 → 0 → 3 — jumping rail-to-rail straight past levels 1 and 2, then slamming back to 0 on the next UI.
+
+The physical channel bandwidth floor is governed by the worst case (fastest transition pattern). If you sized PCB bandwidth for 0-1-2-3 (28 GHz), the moment random data hit a 0-3-0-3 run (56 GHz), the high-frequency component would be wiped out and the receiver would see a flat line.
+
+> If the bandwidth stays at 56 GHz, where is the physical price of doubling the data rate with PAM4?
+>
+> Shannon's theorem <em>C</em> = <em>B</em> log<sub>2</sub>(1 + SNR) makes it immediate: doubling capacity at the same analog bandwidth <em>B</em> = 56 GHz cuts vertical voltage signal-to-noise ratio (SNR) by a factor of 3 (−9.54 dB). Process limits prevent doubling total launch swing (say 800 mV), so squeezing 4 levels into the same voltage window shrinks the spacing between adjacent levels to one-third (~267 mV). That is the root reason 224G is so unforgiving of impedance mismatch (return loss <em>S</em><sub>11</sub>) and crosstalk.
+
+## 3. Clearing the Third Fog: Why Does the Nyquist Frequency Equal "Physical Bandwidth"?
+
+RF engineers often wonder: "We normally define the Nyquist frequency as half the ADC sample rate (<em>f</em><sub>N</sub> = <em>f</em><sub>s</sub> / 2) to prevent spectral aliasing. Why does high-speed digital suddenly turn it into the minimum physical bandwidth of a channel (<em>f</em><sub>N</sub> = <em>R</em><sub>s</sub> / 2)?"
+
+Behind this sits one of the cleanest mathematical dualities in communications. In his 1928 telegraph transmission paper, Harry Nyquist used time-frequency Fourier duality to derive both sides of the same coin:
+
+| Dimension | Nyquist Sampling Theorem (RF / ADC Context) | Nyquist First Criterion (High-Speed Digital / SI Context) |
+|---|---|---|
+| Given | Maximum frequency <em>B</em> of a continuous analog signal | Symbol rate <em>R</em><sub>s</sub> (baud rate) to transmit per second |
+| Physical operation & domain | Time-domain sampling: multiply by impulse train ∑ δ(<em>t</em> − <em>nT</em><sub>s</sub>) every <em>T</em><sub>s</sub> | Frequency-domain band-limiting: channel acts as low-pass filter rect(<em>f</em> / 2<em>B</em>) of width <em>B</em> |
+| Dual-domain consequence | Periodic spectral replication: spectrum of width 2<em>B</em> repeats every <em>f</em><sub>s</sub> = 1 / <em>T</em><sub>s</sub> | Time-domain sinc(2<em>Bt</em>): impulse response crosses zero precisely at <em>t</em> = ± <em>n</em> / (2<em>B</em>) |
+| Critical non-collision rule | Spectral images must not overlap: <em>f</em><sub>s</sub> ≥ 2<em>B</em> | Pulse tails must not disturb adjacent symbol sample points: <em>T</em><sub>s</sub> ≥ 1 / (2<em>B</em>) ⇒ <em>B</em> ≥ <em>R</em><sub>s</sub> / 2 |
+| Failure mode | Frequency-domain aliasing | Time-domain aliasing — inter-symbol interference (ISI) |
+
+Why is <em>B</em> = <em>R</em><sub>s</sub> / 2 = 56 GHz the minimum physical channel bandwidth?
+
+Pass an impulse through an ideal low-pass channel with cutoff frequency <em>B</em>, and its time-domain impulse response is a sinc function:
+
+<p class="eq"><em>h</em>(<em>t</em>) = 2<em>B</em> · sin(2π<em>Bt</em>) / (2π<em>Bt</em>) = 2<em>B</em> · sinc(2<em>Bt</em>)</p>
+
+Its ringing tails cross zero cleanly at <em>t</em> = ± 1/(2<em>B</em>), ± 2/(2<em>B</em>), ± 3/(2<em>B</em>)… When the channel cutoff equals <em>B</em> = <em>R</em><sub>s</sub> / 2 = **56 GHz**, the first zero crossing 1/(2<em>B</em>) lands at exactly 1 UI. The first pulse peaks at <em>t</em> = 0 while its tail hits exact zero at every subsequent symbol decision instant (1 UI, 2 UI, 3 UI…), achieving zero inter-symbol interference (Zero-ISI).
+
+Even neater is how the receiver closes the loop:
+
+- Upstream, the combined PCB channel and equalizer sculpt and band-limit the signal to <em>B</em> = <em>R</em><sub>s</sub> / 2 = 56 GHz (first criterion);
+- Downstream, the receiver ADC sees an analog waveform whose maximum frequency is <em>B</em> = 56 GHz, so by the sampling theorem its minimum sample rate is <em>f</em><sub>s</sub> = 2<em>B</em> = 112 GSps.
+
+Together they yield <em>f</em><sub>s</sub> = <em>R</em><sub>s</sub> (112 GSps = 112 GBaud, 1 sample per UI) — the theoretical foundation behind baud-rate sampling in modern 224G SerDes, cutting ADC power in half.
+
+*(Note: RF engineers rightly point out that a real PCB trace suffers −28 dB to −35 dB of insertion loss <em>S</em><sub>21</sub> at 56 GHz, with a −3 dB bandwidth below 8 GHz — how can that be called a 56 GHz channel? Because transmit FFE and receive CTLE/DFE equalizers inside modern SerDes silicon apply roughly +30 dB of high-frequency boost around 56 GHz, flattening the passive roll-off back into an effective Nyquist channel with a 56 GHz cutoff.)*
+
+In the interactive lab below, drag the channel cutoff bandwidth <em>B</em> yourself to watch the sinc tails cross zero cleanly at 1 UI when <em>B</em> = 56 GHz — and watch severe ISI erupt immediately once <em>B</em> drifts away (for example down to 35 GHz):
+
+<LabFrame src="/lab/why-224g-serdes-bandwidth-is-56ghz/nyquist-criterion.html" title="Nyquist First Criterion Interactive Simulator" />
+
+## 4. Practical Sign-Off: How High Should 3D EM Extraction Go for a 224G Channel?
+
+Since the fundamental is 56 GHz, what upper frequency <em>f</em><sub>max</sub> should you set when extracting S-parameters of high-speed vias, package substrates, and connectors in a 3D full-wave EM solver?
+
+The power spectral density (PSD) of a 112 GBaud (UI = 8.93 ps) rectangular pulse stream follows a sinc<sup>2</sup> envelope:
+
+<p class="eq">PSD(<em>f</em>) ∝ [sin(π<em>f</em> · UI) / (π<em>f</em> · UI)]<sup>2</sup> = [sin(π<em>f</em> / 112 GHz) / (π<em>f</em> / 112 GHz)]<sup>2</sup></p>
+
+Walking up that spectral envelope reveals four clear engineering landmarks:
+
+- **56 GHz (1 × <em>f</em><sub>N</sub>, core loss anchor)**:
+
+  Accumulates ~77.4% of total signal energy. In IEEE 802.3dj and OIF CEI-224G, channel insertion-loss budgets (such as the typical −28 dB C2M limit) are all anchored at 56 GHz.
+
+- **112 GHz (2 × <em>f</em><sub>N</sub>, first spectral null — engineering baseline)**:
+
+  Accumulates ~90.3% of signal energy and marks the end of the main lobe (as well as where even harmonics of a 50% duty-cycle square wave vanish). This is the standard cutoff for passive channel simulation and VNA measurement (aligning with the 110 GHz ceiling of 1.0 mm coaxial connectors).
+
+- **150 GHz ~ 168 GHz (3 × <em>f</em><sub>N</sub>, third harmonic — high-accuracy gold standard)**:
+
+  Accumulates ~93.4% of signal energy and preserves the third harmonic (168 GHz) of a 56 GHz square wave, which governs rising and falling edge slopes. For packages, connectors, and critical vias, extracting to 150 ~ 168 GHz prevents sharp frequency-domain truncation from injecting Gibbs ringing or causality artifacts during subsequent inverse Fourier transforms (IFFT) in time-domain channel simulation.
+
+- **Why you should never extract to 224 GHz (4 × <em>f</em><sub>N</sub>)**:
+
+  Extending from 168 GHz to 224 GHz adds only ~1.6% of sidelobe energy, already buried beneath the noise floor by dielectric loss and copper roughness in any real physical channel. Meanwhile, 3D full-wave mesh counts explode exponentially at 224 GHz, and connector or waveguide structures readily excite higher-order modes — simultaneously slowing down solves and contaminating S-parameter accuracy.
+
+In the full simulation lab below, switch bit patterns and drag the EM extraction cutoff (<em>f</em><sub>max</sub>) slider to compare time-domain edges, 112 GSps sample points, spectral energy capture, and PAM4 three-eye diagrams across 56 GHz, 112 GHz, 168 GHz, and 224 GHz:
+
+<LabFrame src="/lab/why-224g-serdes-bandwidth-is-56ghz/pam4-joint-lab.html" title="224 Gbps PAM4 Time- and Frequency-Domain Joint Simulation Lab" />
+
+Crossing from RF into ultra-high-speed digital means shifting from narrowband energy transfer around a carrier to ultra-wideband time-domain pulse fidelity from DC up to Nyquist. Keep the conversion chain in mind — 224 Gbps (bit rate) → 112 GBaud (symbol rate / ADC sample rate) → 56 GHz (Nyquist physical bandwidth) → 112–168 GHz (EM extraction ceiling) — and every boundary question between RF and high-speed digital falls into place.

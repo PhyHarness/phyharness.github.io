@@ -14,7 +14,7 @@ function isCurrent(href: string): boolean {
   const here = pathname.replace(/\/$/, '') || '/';
   const item = href.replace(/\/$/, '') || '/';
   if (here === item) return true;
-  if (item === '/' || item === '/en') return false;
+  if (item === '/' || item === '/zh') return false;
   return here.startsWith(item);
 }
 ---
@@ -48,9 +48,9 @@ function isCurrent(href: string): boolean {
           aria-label={t.langLabel}
           title={t.langLabel}
         >
-          <span class={locale === 'zh' ? 'is-active' : undefined} lang="zh-CN">中</span>
-          <span class="lang-toggle__sep" aria-hidden="true">/</span>
           <span class={locale === 'en' ? 'is-active' : undefined} lang="en">EN</span>
+          <span class="lang-toggle__sep" aria-hidden="true">/</span>
+          <span class={locale === 'zh' ? 'is-active' : undefined} lang="zh-CN">中</span>
         </a>
         <button
           type="button"

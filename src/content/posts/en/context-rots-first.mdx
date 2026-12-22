@@ -1,0 +1,85 @@
+---
+title: "Chat History Is Not Memory: Why Agents Ignore Your Earlier Corrections"
+description: "Long before the context window fills up, coding agents begin violating rules you stated an hour ago. Because the model rereads the entire transcript every turn, corrections buried in the middle lose weight first. What actually works: put stable rules in always-injected files, isolate investigation so only conclusions return, and pair rules you care about with repeatable checks."
+pubDate: 2026-12-03
+tags: ["Agent", "Context", "AI"]
+category: "gezhi"
+featured: false
+draft: false
+---
+
+Anyone who uses coding agents has seen this play out. You ask the agent to fix a 500 error in the order-creation endpoint. On its first move, it alters the endpoint's response schema. You stop it: do not change the response schema, do not touch database migration files, only fix the caller. It apologizes and reverts. For the next forty minutes it digs through the repository—grepping routes, inspecting several look-alike handlers, pasting stack traces, and reading a long-obsolete design note along the way. Once it pinpoints the bug, you say, "Great, write the fix." The patch it hands back modifies the response schema again—and edits a migration file for good measure.
+
+You scroll up. Your correction is sitting right there in plain sight. You check context usage: not even half full. Naturally you wonder: the window isn't full, so how did it forget?
+
+The answer is that it did not forget. It never remembered in the first place.
+
+## It rereads from scratch on every turn
+
+A scrollable chat window looks like a counterparty that retains everything said so far. The model itself holds no conversational state. Every time you send a message, the agent does the same thing: it bundles the entire transcript from turn one to now—along with the system prompt, tool definitions, files read, and command outputs—and feeds the whole sequence back into the model to be read from the top before choosing the next step.
+
+Providers may cache already-computed prefixes, saving compute time and cost (covered in detail in [an earlier note](/posts/ai-chat-history-vs-kv-cache/)), but that saves only computation. When generating the next step, the model still has to allocate attention across the entire sequence from scratch.
+
+So "it remembered my correction" really means "during this turn's reread, it happened to give that correction enough weight." In the scenario above, your correction was a single sentence buried inside tens of thousands of tokens.
+
+## The middle loses weight first
+
+Attention is a finite budget, and it is never spread evenly across every token. Roughly speaking, the beginning—system prompts and project instructions—is where the model has been trained to look for rules. The end is closest to the immediate action and usually the most concrete, so it naturally draws the largest share of attention. Everything sandwiched in the middle has neither advantage and gets squeezed out first.
+
+This is not just intuition. In *Lost in the Middle* (2023), Liu et al. ran a clean experiment placing the single piece of information needed to answer a question at the beginning, middle, or end of a long set of documents. Performance stayed high at both ends and dropped sharply in the middle, tracing a U-shaped curve.
+
+Look back at the order-creation thread. Your correction sits in the worst possible spot: preceded by the initial prompt, buried under forty minutes of debugging output, and overshadowed at the very end by the legacy implementation the model just read. The old code is concrete, fresh, and right next to the edit; your "don't touch the response schema" is abstract, distant, and buried under stack traces. Writing the patch to mirror the old code is almost inevitable.
+
+It helps to separate two distinct limits: window size governs *when truncation begins*—that is capacity. Whether a rule still holds governs *how much attention it receives on this reread*. The second fails long before the first runs out.
+
+Once you see this, it is obvious why repeating yourself louder does not work: the new sentence you add will sink into the middle a few turns later too. What actually works is stopping important constraints from depending on chat history.
+
+## Put stable rules in files injected on every turn
+
+Most mainstream coding agents support a project-level instruction file: `AGENTS.md`, `CLAUDE.md`, or Cursor rules. What they share is placement—they are injected at the front of the context on every session, or even every turn, right where the model expects rules to live.
+
+An even bigger payoff sits on the other side: once rules live in a file, they are no longer tied to a single thread. You can open a fresh thread freely, and opening a fresh thread is the cheapest way to make a model attentive again. People cling to bloated conversations precisely because they have accumulated a dozen corrections inside them and dread re-teaching them. Move those corrections into the file and that hesitation disappears.
+
+There is a simple trigger for what belongs in the file: the second time you type the same correction in chat. At that point it is not a one-off tweak for this task; it is a standing project rule.
+
+Keep the file short—only the traps you have actually stepped in and will step in again. For the opening scenario, a few lines are enough:
+
+```markdown
+- The order-creation endpoint's response schema is a public contract. Do not change it; stop and ask first if a change seems necessary.
+- Do not modify existing database migration files.
+- Run `npm test` after making changes; the task is not done until all tests pass.
+```
+
+Do not turn it into a several-hundred-line spec. The file itself consumes context; the longer it grows, the less attention each rule gets, landing you right back where you started.
+
+## Isolate investigation and bring back only conclusions
+
+Those forty minutes of debugging were the real culprit that wrecked the main thread. Investigation naturally generates long, noisy text: search matches, stack traces, half-read files, and dead ends. All of it helps locate the root cause, almost none of it helps write the fix, yet it occupies the highest-weight real estate at the end of the context.
+
+Run investigations elsewhere. Open a separate thread, or delegate to a read-only subagent (supported by most tools now) and ask it to return only a short conclusion, such as:
+
+> The 500 comes from the order-creation endpoint not validating an empty cart. The legacy handler mentioned in the design note has no callers and can be ignored.
+
+Then return to a clean context to write the fix: project rules, those two sentences, and your task. Thousands of tokens of investigative debris stay behind.
+
+The habit boils down to one phrase: separate reading from editing. When a thread suddenly turns sluggish or sloppy, it is usually because an investigation just packed its tail full of noise.
+
+## Pair the rules you care about with repeatable checks
+
+Writing a rule into a file guarantees the model *sees* it on every turn; it does not guarantee compliance. Attention is probabilistic, and sooner or later a rule will slip.
+
+The only real backstop is something that does not rely on attention: a check. For any rule that truly matters, leave a repeatable check behind. If the response schema cannot change, write a test that calls the order-creation endpoint with a fixed payload and pins the exact output structure. If migration files cannot be touched, add a CI step that fails whenever an existing migration is modified.
+
+One check per rule is enough; you do not need an elaborate framework. The magic is how checks and rule files reinforce each other: the file says "run `npm test` when done", so the agent runs it; the test turns red, so within the same turn the agent catches its own violation and fixes it. That loop needs neither you nor the model "remembering" what you said an hour ago.
+
+Typing "looks good" in chat is nothing like that—it will never execute again on the next edit.
+
+## What you can do tomorrow
+
+Treat chat as a workbench for pushing the current task forward, not as project memory. Anything that needs to survive across turns and sessions belongs outside the transcript:
+
+- The second time you type the same correction, put it into an always-injected file like `AGENTS.md`, then start fresh threads without hesitation.
+- Run wide investigations in a separate thread or subagent, and bring back only two or three sentences of conclusions.
+- Back every hard constraint with a test or CI check that turns red when broken.
+
+Follow those three habits, and you will rarely have to scroll back up hunting for the message where you "already told it."

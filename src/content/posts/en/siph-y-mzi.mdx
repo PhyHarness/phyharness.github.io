@@ -1,0 +1,149 @@
+---
+title: "An even split does not prove low loss"
+description: "Reading a 3D EME sweep at 10, 20, and 40 µm: why a symmetric Y-branch splits evenly yet cannot combine arbitrary inputs losslessly, where the dark-state power goes in a single-output Mach–Zehnder, and why free spectral range requires the group index."
+pubDate: 2026-11-18
+tags: ["Y-branch", "MZI", "EME", "TE"]
+category: "siph"
+featured: false
+draft: false
+---
+
+In the previous note I placed two identical strips side by side and measured how long a full crossover takes. See [A 50/50 split sized for TE0 is not 50/50 for TM0](/posts/siph-directional-coupler/). This note splits one strip into two.
+
+Three questions follow: why can a symmetric Y-branch split the trunk's fundamental mode evenly into two arms yet never combine two arbitrary arm inputs back into that trunk without loss? Does a clean 50/50 balance between the arms prove low loss? And when two Y-branches form a single-output Mach–Zehnder interferometer, where does the dark-state power go, and which refractive index sets the arm-length difference for a target free spectral range?
+
+The numbers come from a completed local 3D eigenmode expansion (3D EME) sweep—not 2.5D variational time-domain, and not yet mesh-converged. Wavelength is 1550 nm; the waveguide is still the 500 nm wide, 220 nm thick fully etched strip with Palik silicon and silica. The branch centerlines follow a half-cosine profile that separates the output ports to a 2.0 µm edge-to-edge gap over branch lengths of 10, 20, and 40 µm. At 1550 nm, Palik silicon is 3.476380 and Palik silica is 1.444002, matching the material baseline locked in earlier notes.
+
+## The even channel recombines; the odd channel cannot enter the trunk fundamental
+
+Choose mirror-consistent phase references for the local modes of the two arms, and rewrite the two arm amplitudes in an even/odd basis:
+
+<p class="eq">a<sub>+</sub> = (a<sub>1</sub> + a<sub>2</sub>) / √2,&emsp;a<sub>−</sub> = (a<sub>1</sub> − a<sub>2</sub>) / √2</p>
+
+Here even and odd refer to the symmetry of the full vector electromagnetic field under mirror reflection, not merely the sign of one field component under a particular coordinate convention. The mode we want to recover in the common trunk is its fundamental mode, which belongs to one of those symmetry classes—call it the even channel below. Mirror symmetry forces the coupling between the odd channel and that fundamental mode to be zero.
+
+If an ideal Y-branch splits unit power from the trunk fundamental evenly into the two arms with no reflection and no radiation, reciprocity lets us run the process backward in time: equal-amplitude, in-phase even excitation on the two arms recombines completely into the trunk fundamental. Reciprocity does not allow arbitrary arm inputs to combine losslessly into that same mode. Under this ideal transmission model and port-phase convention,
+
+<p class="eq">b<sub>0</sub> = (a<sub>1</sub> + a<sub>2</sub>) / √2</p>
+
+Equal-power, in-phase inputs enter the fundamental mode completely; equal-power, anti-phase inputs satisfy a<sub>1</sub> = −a<sub>2</sub>, giving b<sub>0</sub> = 0. When only one arm is excited, the power entering the trunk fundamental is 1/2—and the other 1/2 must not be blamed on material absorption.
+
+Where that anti-phase half goes has to be answered by the full scattering problem: it may reflect back down the branches, enter other allowed guided modes or radiation channels, or encounter real material absorption. If the common trunk has no propagating mode of that symmetry, you cannot invent a higher-order guided exit for it; and in a lossless model, radiation and reflection are not energy being destroyed.
+
+A reciprocal, lossless three-port network of single-mode ports cannot be simultaneously matched at all three ports. So the target transmission relation above cannot be extended into "all three ports matched, any input combined without loss." An ideal, lossless directional coupler routes dark-state power out of its second output port; a Y-branch has no second output port, so that model cannot be copied over.
+
+<YCombine />
+
+## The tip that was actually meshed
+
+Two 500 nm wide arms split off the common trunk along centerlines
+
+<p class="eq">y = ± 1.25 µm × (1 − cos(πu / L)) / 2</p>
+
+reaching a 2.0 µm edge-to-edge gap at the output ports. Width is taken as 500 nm along the global y direction rather than normal to the centerline, so along the slanted region the normal width is slightly greater than 500 nm. Because the two conceptual strips overlap before the split, the solver replaces them with the exact union of three polygons sharing only zero-area boundary edges. Input and output ports each carry 3 µm straight leads.
+
+The gap opens at u/L ≈ 0.295: at x = 2.952, 5.903, and 11.807 µm for L = 10, 20, and 40 µm respectively. At the instant the gap opens, the tip clearance is zero and the trunk has already widened to 1 µm. The two figures below plot the exact polygon vertices fed to the solver for the 10 µm case, not schematic cartoons.
+
+<Figure
+  src="/images/siph/ybranch_outline_L10um.png"
+  alt="Exact polygon outline of the 10 µm Y-branch: the trunk widens before splitting into upper and lower arms separated by a 2 µm edge-to-edge gap at the output."
+  caption="Actual polygon outline for L = 10 µm. The trunk widens ahead of the split, and the two arms reach a 2.0 µm edge-to-edge separation at the output ports."
+  width={1600}
+  height={576}
+/>
+
+<Figure
+  src="/images/siph/ybranch_tip_L10um.png"
+  alt="Tip detail of the 10 µm Y-branch: the gap opens from zero clearance near x = 2.95 µm, where the trunk has reached about 1 µm in width."
+  caption="Tip detail for the same case. The gap opens from zero clearance at x = 2.952 µm, where the trunk is already 1 µm wide."
+  width={1120}
+  height={576}
+/>
+
+The EME setup uses three cell groups with longitudinal divisions [1, 40, 1] and PML transverse boundaries. The requested transverse mesh is dy = 30 nm and dz = 20 nm; all three runs read back 42 × 200 × 150 cells with dy and dz matching the request. That means the 10 µm and 40 µm devices used the same number of longitudinal cells, only stretched over different lengths. When pulling full-mode power budgets from the internal S-matrix below, the matrix is 20×20—10 modes per group along the incident TE0 column; the solver read back 10 modes, not 24. No convergence sweeps were run on mode count, cell count, or mesh.
+
+The port definitions also matter. Port 1 is the common input; ports 2 and 3 are two non-overlapping upper and lower port regions on the right boundary, rather than a single combined port decomposed into symmetric and antisymmetric supermodes. Powers in the first table below come from the power-normalized 3×3 selected-mode user S-matrix: each output port counts only its fundamental mode, and input reflection counts only the fundamental mode. The full-mode complement comes from the internal S-matrix saved in the same runs without re-running; because the right side of that internal matrix lives in the dual-arm supermode basis rather than split ports, it cannot be re-expressed as per-arm total guided power or per-arm fundamental fraction.
+
+## Both arms match to seven digits, yet only sixty percent comes back
+
+All powers are normalized to unit TE0 incidence at port 1 at 1550 nm. Excess loss is defined as −10 log<sub>10</sub>(P<sub>upper, TE0</sub> + P<sub>lower, TE0</sub>); it is a selected-mode excess loss, not a direct measurement of radiation.
+
+| L (µm) | Upper TE0 | Lower TE0 | Fundamental sum | Excess loss (dB) | Input TE0 reflection |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 0.2986 | 0.2986 | 0.5972 | 2.238 | 0.00328 |
+| 20 | 0.3113 | 0.3113 | 0.6226 | 2.058 | 0.00275 |
+| 40 | 0.3211 | 0.3211 | 0.6422 | 1.923 | 0.00363 |
+
+<YBranchPick />
+
+Symmetric splitting holds across all three lengths—upper and lower arms agree past the seventh decimal place—which only confirms that the geometry and solver preserve mirror symmetry. It does not prove low loss: the summed fundamental output is only 0.597 to 0.642, with excess loss moving only from 2.238 dB down to 1.923 dB.
+
+From the saved 20×20 internal S-matrices, two additional numbers were pulled along the incident TE0 column without re-running: all-mode input reflection and all-mode transmission across the right dual-arm cross-section. Because the right side of the internal matrix is in the dual-arm supermode basis rather than individual ports, that all-mode right transmission cannot be split back into per-arm guided totals.
+
+| L (µm) | All-mode input reflection | All-mode right transmission | Higher-order share | Still unaccounted |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 0.00374 | 0.6922 | ~0.0950 | 0.304 |
+| 20 | 0.00451 | 0.6800 | ~0.0574 | 0.315 |
+| 40 | 0.00480 | 0.6755 | ~0.0333 | 0.320 |
+
+All-mode reflection stays at 0.00374 to 0.00480—about 0.4%–0.5%—which cannot explain the 35%–40% missing from the fundamental output. Even after counting the higher-order modes, about 30% remains unaccounted for. That missing piece cannot be assigned solely to radiation or solely to omitted modes, and no mode-count convergence was done. Selected-mode transmission edges upward with length, yet all-mode right transmission actually dips slightly, so "longer is modestly better" cannot be written down as a converged design rule.
+
+The two plots below are |E|² propagation slices at z = 0 exported from the same 3D EME runs, for the shortest (10 µm) and longest (40 µm) branches. Each color scale belongs only to its own plot, so absolute brightness cannot be compared across the two. The 10 µm branch shows bright scattering right around the split tip; the 40 µm branch separates more gently and keeps the field tighter to the arms, yet the selected-mode sum still reaches only 0.642.
+
+<Figure
+  src="/images/siph/ybranch_field_L10um.png"
+  alt="3D EME propagation field |E|² of the 10 µm Y-branch showing clear scattering near the split tip and dimmer output arms."
+  caption="L = 10 µm, propagation field |E|² at z = 0. Distinct scattering appears around the split tip. Color scale belongs to this plot only."
+  width={1600}
+  height={608}
+/>
+
+<Figure
+  src="/images/siph/ybranch_field_L40um.png"
+  alt="3D EME propagation field |E|² of the 40 µm Y-branch with a gentler split and fields staying tighter to the arms, though absolute brightness cannot be compared with the 10 µm plot."
+  caption="L = 40 µm, |E|² on the same plane. The split is gentler and the arm fields hug the waveguides more closely, yet the summed fundamental output is still only 0.642. Color scale belongs to this plot only; do not compare brightness with the plot above."
+  width={1600}
+  height={608}
+/>
+
+Quadrupling the branch length raised selected-mode transmission by only about 0.3 dB. Because all three lengths shared the same 42 longitudinal cells, this sweep cannot separate how much of that small selected-mode gain comes from gentler geometry versus different longitudinal discretization. Nor is there a convergence check on how strongly the zero-gap mathematical wedge reacts to the dy = 30 nm mesh. These three runs are therefore a selected-mode power sweep supplemented by full-mode internal-S tallies from the same dataset—not a tapeout-ready low-loss splitter.
+
+## A single-output Mach–Zehnder built from two Y-branches
+
+Connect two ideal Y-branches back to back into a Mach–Zehnder interferometer with unit input power. The first Y splits evenly; the second accepts the even channel ideally. Take the arm phases as the total phases accumulated between common reference planes. If the two arms have equal amplitude, the device is mirror-symmetric, and multiple reflections are neglected, then
+
+<p class="eq">a<sub>1</sub> = e<sup>iφ<sub>1</sub></sup> / √2,&emsp;a<sub>2</sub> = e<sup>iφ<sub>2</sub></sup> / √2</p>
+
+<p class="eq">b<sub>0</sub> = (e<sup>iφ<sub>1</sub></sup> + e<sup>iφ<sub>2</sub></sup>) / 2 = e<sup>i(φ<sub>1</sub>+φ<sub>2</sub>)/2</sup> cos(Δφ / 2)</p>
+
+<p class="eq">T = cos<sup>2</sup>(Δφ / 2)</p>
+
+Δφ = 0 is the bright state; at Δφ = π, the fundamental mode of the common output trunk goes dark. Just ahead of the combiner, the odd-channel power is sin<sup>2</sup>(Δφ / 2); it is not a nonexistent complementary output port. An ideal, lossless Mach–Zehnder built with two directional couplers sends the dark-port power out of its second output. This two-Y, single-output topology cannot do that, so the dark-state power must not be assigned to a port that is not there. And if combiner reflection is large enough for light to bounce back and forth inside the interferometer, this single-pass cosine formula breaks down and a full scattering calculation including reflection and radiation is needed.
+
+If the power transmissions along the two arms from the exit of the first Y to the combiner reference plane are η<sub>1</sub> and η<sub>2</sub>, still assuming ideal even-channel projection and no round-trip reflections, then
+
+<p class="eq">T = (η<sub>1</sub> + η<sub>2</sub> + 2√(η<sub>1</sub>η<sub>2</sub>) cos Δφ) / 4</p>
+
+<p class="eq">T<sub>max</sub> = (√η<sub>1</sub> + √η<sub>2</sub>)<sup>2</sup> / 4,&emsp;T<sub>min</sub> = (√η<sub>1</sub> − √η<sub>2</sub>)<sup>2</sup> / 4</p>
+
+With equal amplitudes and a phase error Δφ = π + ε, the residual transmission is sin<sup>2</sup>(ε / 2) ≈ ε<sup>2</sup> / 4. Amplitude imbalance, phase error, non-ideal splitting or combining, parasitic modes, and reflective feedback can all limit extinction, so a single dark-state point cannot uniquely tell you which one did it. These formulas hold only under the stated assumptions and are not numerical outputs of this simulation. No full Mach–Zehnder or wavelength sweep was run here, so no extinction ratio, free spectral range, or arm length is quoted.
+
+## Sizing the arm-length difference requires the group index
+
+For two arms sharing the same cross-section, mode, and material environment, assuming the wavelength dependence of any excess device phase is negligible,
+
+<p class="eq">Δφ(λ) = β(λ) ΔL + φ<sub>fixed</sub>,&emsp;β = 2π n<sub>eff</sub> / λ</p>
+
+<p class="eq">n<sub>g</sub> = n<sub>eff</sub> − λ dn<sub>eff</sub> / dλ</p>
+
+<p class="eq">dΔφ / dλ = − 2π n<sub>g</sub> ΔL / λ<sup>2</sup></p>
+
+Adjacent bright fringes differ by 2π in phase. Locally around the center wavelength, where dispersion varies slowly,
+
+<p class="eq">FSR<sub>λ</sub> ≈ λ<sup>2</sup> / (n<sub>g</sub> |ΔL|)</p>
+
+<p class="eq">|ΔL| ≈ λ<sup>2</sup> / (n<sub>g</sub> FSR<sub>λ, target</sub>)</p>
+
+The effective index sets the phase at a single wavelength; the group index sets the slope of phase with wavelength. The two are not interchangeable. If the two arms have different cross-sections, use the differential group optical path |n<sub>g,1</sub> L<sub>1</sub> − n<sub>g,2</sub> L<sub>2</sub>|; if the splitters or other components carry strong phase dispersion, include that derivative too. Free spectral range is the spacing between adjacent fringes, not the bandwidth of a transmission peak. Because n<sub>g</sub> was not computed here and no target FSR was set, both ΔL and bandwidth stay symbolic for now.
+
+Methodologically, splitting one waveguide into two while tracking junctions and radiation moved this step to 3D EME instead of the 2.5D variational time-domain used in chapter 3 and earlier in chapter 4; the choice follows [Silicon photonics modeling: what each of the four solvers is solving](/posts/siph-modeling-methods/). It yielded selected-mode powers across three lengths plus full-mode reflection and right-side transmission from the same runs, without mode or mesh convergence, leaving roughly 30% unassigned and without simulating a complete interferometer. All numbers and field plots come from this local sweep. A symmetric Y splits evenly because the trunk fundamental talks only to the even channel; it cannot combine arbitrary inputs without loss, and an even split does not prove low loss. In a single-output Mach–Zehnder, the dark state happens because the odd channel cannot enter the trunk fundamental, not because a second output carries the power away. Sizing the free spectral range requires the group index. That framework comes from chapter 4 of Lukas Chrostowski and Michael Hochberg, *Silicon Photonics Design: From Devices to Systems* (Cambridge University Press, 2015). The book supplies only the framework.

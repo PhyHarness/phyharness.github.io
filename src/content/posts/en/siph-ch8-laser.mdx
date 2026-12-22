@@ -1,0 +1,36 @@
+---
+title: "Chapter 8: No Silicon Laser Cavity — The Entry Stops at 62.1% Upward Radiation"
+description: "Corresponding to Chapter 8 of Silicon Photonics Design: From Devices to Systems. The book covers external lasers, hybrid integration, and monolithic growth. Silicon has an indirect bandgap, so there is no cavity, no rate equations, and no threshold here. The number that connects to an external laser is still Chapter 5's upward radiation, not fiber overlap."
+pubDate: 2026-12-01T10:00:00
+tags: ["laser", "silicon-photonics"]
+category: "siph"
+featured: false
+draft: false
+---
+
+## Mapping to the textbook
+
+This note corresponds to **Chapter 8, Lasers**, of *Silicon Photonics Design: From Devices to Systems*. The photodetector is in [Chapter 7](/posts/siph-ch7-detector/). The grating's upward radiation is in [Chapter 5](/posts/siph-grating-coupler/).
+
+| Content in Chapter 8 of the textbook | This note |
+| --- | --- |
+| External laser coupling from fiber into the chip | States explicitly which number is missing. Fiber overlap was not run because Chapter 5's grating was already closed out |
+| Hybrid integration | No new cavity and no bonded-interface solve |
+| Monolithic lasers / growing gain media on silicon | Not done. Silicon has an indirect bandgap; there are no rate equations or threshold here |
+| Connecting the laser to downstream modulators and detectors | The budget stops inside the chip. On-chip numbers are in Chapter 12 |
+
+What this chapter can deliver is scope, not a laser threshold current. Writing up "no cavity" as "a completed laser" would be bluffing.
+
+## Why there is no cavity here
+
+In a direct-bandgap material, the conduction-band minimum and valence-band maximum share the same crystal momentum, so an electron and hole can recombine and emit a photon directly. Silicon has an indirect bandgap: the conduction-band minimum and valence-band maximum differ in momentum by a phonon. Radiative recombination must conserve both energy and momentum, making its rate far lower than non-radiative channels such as defects and Auger recombination. A silicon waveguide without a gain medium yields no lasing threshold and no rate equations to integrate.
+
+The textbook therefore places the light source in one of three places: an external laser coupled onto the chip via a grating or edge coupler; hybrid integration with III-V bonded or flip-chipped onto silicon; or gain material grown directly on silicon. Every one of those three requires either a gain medium or an already computed fiber-to-chip coupling efficiency. Neither is present here.
+
+## The one number actually on hand at the entry
+
+Chapter 5's uniform grating has an upward radiated power at 1550 nm of P<sub>up</sub> / P<sub>in</sub> = **62.1%**. That is the radiation crossing the surface-normal monitor plane—one line item in the energy ledger. Upward directionality from the same run is a different quantity: P<sub>up</sub> / (P<sub>up</sub> + P<sub>down</sub>), where the denominator removes power going down into the substrate. The 62.1% figure cannot be quoted as directionality, nor as fiber coupling efficiency.
+
+Fiber coupling requires one more step not done here: overlapping the radiated field in the upper cladding with a fiber mode at a fixed position, fixed mode-field diameter, and fixed acceptance angle. As wavelength shifts, the main lobe tilts while the fiber stays still. The tens-of-nanometers coupling bandwidth seen in engineering practice only appears once that overlap is applied. Chapter 5's 2D diagnostic intentionally stopped at total upward power. That chapter is closed, and the grating was not reopened here.
+
+An external-laser power budget therefore stops at the chip interior. The bend, 1 cm phase shifter, and germanium absorption already on hand inside the chip are collected in [Chapter 12](/posts/siph-ch12-budget/). The segment from the laser package to the grating remains blank.

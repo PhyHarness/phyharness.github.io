@@ -1,0 +1,68 @@
+---
+title: "Rewind and Rewrite That Prompt: When an Agent Goes Off Track, Don't Append Corrections"
+description: "When an agent gets something wrong, the instinctive move is replying 'No, do it this way.' Yet the failed attempt stays in the context and gets reread every turn, pulling the model back toward it. Rewinding to before the mistake and rewriting the prompt removes the dead turns and supplies the missing facts at the source."
+pubDate: 2026-12-04
+tags: ["Agent", "Context", "Prompting", "AI"]
+category: "gezhi"
+featured: false
+draft: false
+---
+
+The [previous note](/posts/context-rots-first/) looked at how a model rereads the entire transcript on every turn, causing corrections buried in the middle to lose weight first—and why standing rules belong outside the chat. This note moves to an even more ordinary moment: the agent just got something wrong, and you have to decide how to reply right now.
+
+Take a concrete case. You ask the agent to add a date filter to the order-list endpoint: the frontend sends a date, and the endpoint returns orders placed on that day. A few minutes later it delivers a clean patch accompanied by a neat explanation: because an individual user does not have many orders, it fetches the orders first and filters by date in memory—simpler code, easier to add more filters later—and slices dates by calendar day from 00:00 to 00:00 the next day. Running tests, it hits an error, discovers a batch of legacy imported orders with null timestamps, and helpfully adds a check to skip them.
+
+There are two real problems, neither of which it could have known on its own. The orders table has tens of millions of rows, and some merchant accounts hold hundreds of thousands of orders; loading them into memory will flatten the endpoint. And timestamps are stored in UTC while the business defines "that day" in Beijing time (UTC+8), so orders placed at 7:00 a.m. Beijing time get assigned to the previous day.
+
+So you append a correction: do not filter in memory, the table is huge, filter in the database query; and the timezone is wrong—the database stores UTC, while a day is Beijing time. It apologizes, moves filtering into the query, and adds eight hours to the date bounds. Tests fail: the offset went in the wrong direction. You correct it again; it edits again. Once dates finally pass, you ask it to add an order-status filter as well. The version it returns fetches orders and filters status in memory—with almost the exact same rationale as version one: order volume is small, so this is simpler.
+
+Your correction is only a few screens up; it has hardly sunk into the middle. Why did the model revert to version one anyway?
+
+## The failed attempt is still sitting in the context
+
+Appending a correction does not replace the wrong version with the right one; it leaves both sitting side by side. The transcript now holds, in order: your underspecified initial prompt, version one of the code, the agent's confident rationale for version one, your correction, its apology and version two, your second correction, and version three. On every turn the model rereads all of it—and the longest, most concrete material in the window is the wrong code and its own explanation.
+
+I have not found a clean empirical paper quantifying this exact effect, so stick to the mechanism that holds up theoretically and shows up constantly in practice. At bottom, a language model predicts the most plausible continuation of what came before. Preceding text containing a complete, working, well-argued implementation acts as the clearest in-context example of "how this problem is solved in this thread." Your "don't filter in memory" is merely a negation—it says what not to do without supplying an equally concrete exemplar. Set a concrete example beside an abstract prohibition, and the example usually pulls harder.
+
+Its own explanation carries extra inertia. "Order volume is small" sits in the transcript as a stated premise, not an explicitly refuted assumption: your correction rejected the *method* without line-by-line retracting the *premise*. Because continuation favors consistency with prior text, when the new status-filter task arrives, the path of least resistance is keeping that seemingly intact premise and repeating version one's pattern.
+
+There is also the mechanics of "fixing." Say "that's wrong, fix it," and the model tends to make the smallest patch over existing code rather than rethinking from scratch. Version one's skeleton survives intact, and every follow-up correction layers patches onto a broken frame—which is exactly how bugs like a flipped timezone offset creep in. Stack that on top of the previous note's decay effect, and the longer you keep patching in place, the worse the thread gets.
+
+## Rewind and delete those turns altogether
+
+The alternative is not replying at the bottom at all: rewind to your original request, rewrite it properly, and submit it again. Everything after that message—three iterations of code, the flawed rationale, your two corrections, and the apologies—vanishes from the context. The model faces a clean thread containing one complete specification and zero bad implementations to imitate.
+
+Equally important is the act of *rewriting*. Look back at the opening scenario: the agent did nothing absurd; it made reasonable guesses given missing facts—it had no way to know the table size or the UTC storage convention. Appending a correction patches the symptom of a guess; rewriting the prompt fixes its cause. Viewed that way, the first failed attempt is a sharp diagnostic telling you exactly what was missing from your original request.
+
+The rewritten prompt looks something like this:
+
+```markdown
+Add a date filter to the order-list endpoint: the frontend passes a date, and the endpoint returns orders placed on that day.
+
+- "That day" is defined in Beijing time (UTC+8). Order timestamps are stored in UTC; convert the Beijing-time day boundaries to UTC before querying.
+- The orders table has tens of millions of rows. Filtering must happen in the database query—do not fetch orders and filter in memory. The order-timestamp column is indexed.
+- Some legacy imported orders have a null order timestamp; exclude them when filtering.
+- Add a test verifying that an order placed at 7:00 a.m. Beijing time appears in that day's results rather than the previous day's.
+```
+
+Not one line says "don't do what you did last time." The model has never seen "last time" and needs no warning against it—only the missing facts plus one check verifying it got them right. Ask it for a status filter afterward, and it follows this clean database-query pattern directly.
+
+## How to rewind in your tools
+
+In Cursor, click an earlier user message, edit it directly, and resubmit. Everything after that message drops from the conversation; if files changed afterward, Cursor asks whether to roll files back to that checkpoint too. Earlier requests also show a restore-checkpoint button, but that rolls back files only without trimming the chat—using it alone leaves the bad turns sitting in context.
+
+In Claude Code, press Esc twice on an empty input box—or run `/rewind`—to list every user message in the session. Select the message before things went sideways and choose whether to rewind the conversation, the code, or both. Rewinding the conversation puts your original prompt back into the input box, ready to edit and send in place.
+
+If your tool lacks rewind support, the plain fallback still works: open a new thread and paste the rewritten prompt. The only trade-off is re-supplying any useful background from earlier in the session.
+
+## What rewinding does not cover
+
+First, rewinding the conversation does not automatically rewind files on disk. Deleting chat turns does not undo edits the agent already wrote. If you rewind only the transcript and skip the file checkpoint, half-baked code stays in the workspace, gets read back in on the next turn, and sneaks the failed attempt right back into context through the filesystem. Confirm files rolled back too. Even with checkpoint restore, some side effects stay outside any tool's reach: Claude Code's docs note explicitly that files altered only via shell commands are not tracked, and database migrations run, dependencies installed, or commits already pushed cannot be rolled back by an agent checkpoint. A solid habit is committing before handing an agent a sizable task, then checking `git status` after a rewind to confirm the workspace is actually clean.
+
+Second, a failed attempt can still uncover real facts. In the opening scenario, version one surfaced something you did not know and would have hit again: legacy orders with null timestamps. That single finding is the one thing worth keeping from those turns. Compress it into one line inside the rewritten prompt—line three in the example above came straight from there. Keep the *fact*, not the multi-turn detour or the broken code. It is the exact same principle as the previous note's "investigate elsewhere, bring back only conclusions."
+
+Third, not every mistake warrants a rewind. If the direction is sound and the agent only slipped on one branch condition or missed an edge case, a quick follow-up is plenty—the draft is mostly right and keeping it does no harm. Rewind when the *direction* is wrong: when it built a whole structure on a faulty premise that belonged in your initial prompt. The rule of thumb is straightforward: if you are about to correct the same issue a second time, or if your reply starts with "actually, there's some context you didn't know," stop and rewind.
+
+## Treat the transcript as something you maintain
+
+The previous note argued that chat history is not memory, so durable knowledge belongs outside the chat. This note is the flip side: because the model rereads the entire transcript every turn, what stays inside it deserves the same maintenance you give code. Once a failed attempt has yielded its diagnostic value, it should not remain in context acting as a template. Next time an agent drifts, pause before typing "no"—scroll up to the sentence where the misunderstanding began, go back there, and write that sentence completely.

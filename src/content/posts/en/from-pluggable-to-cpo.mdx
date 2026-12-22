@@ -1,0 +1,133 @@
+---
+title: "From pluggables to CPO: silicon photonics industry landscape and electro-optical simulation gaps"
+description: "Notes from November 2026: electrical channels to pluggables have passed 30–40 dB, CPO pulls the optical engine into the package, yet electrical, optical, and thermal physics still do not sit in the same simulation."
+pubDate: 2026-11-17
+tags: ["CPO", "Optical I/O", "EOE", "MRM", "MZM"]
+category: "siph"
+featured: false
+draft: false
+---
+
+Written in November 2026. Lately, conversations about silicon photonics are no longer about how a waveguide holds light, but whether optics still belongs plugged into the front panel of a chassis.
+
+A pluggable optical transceiver is the module on the faceplate that can be pulled out and replaced. Co-packaged optics (CPO) moves the optical engine into the same package as the switch or compute ASIC, so electrical signals travel only a very short distance inside the package. Push one step closer, between chip and chip, and you arrive at Optical I/O — chip-level optical interconnect. AI clusters demand both higher bandwidth density and fewer picojoules per bit, and those three trajectories have been forced onto the same road.
+
+What follows is the snapshot I wrote down at the time: who builds which layer, where CPO stands, and where electro-optical simulation still breaks apart. The numbers are left as recorded. This is a snapshot, not a roadmap.
+
+## Three camps, not yet one
+
+Silicon photonics currently breaks into roughly three camps. Foundries and advanced packaging decide whether it can be built. System and chip vendors decide where optics sits and which modulator wins. Module makers and InP laser suppliers decide where the light comes from and how fibers attach.
+
+### Foundry and packaging
+
+TSMC's path is COUPE — Compact Universal Photonic Engine — paired with SoIC-X 3D stacking. The electronic IC (EIC, which houses the drivers and receivers) and the photonic IC (PIC) are stacked directly via hybrid bonding: copper-to-copper without solder balls, hence bumpless. The pair then sits alongside the switch or compute ASIC on a CoWoS interposer — a package that mounts multiple dice onto a silicon interposer before landing on the organic substrate. At the high end of heterogeneous CPO integration, the primary foundry path currently runs here.
+
+GlobalFoundries takes another route. Fotonix integrates RF CMOS transistors and silicon photonic devices monolithically on 300 mm (12-inch) SOI wafers — silicon-on-insulator, the standard substrate for silicon photonics — paired on the packaging side with SCALE. For 800G and 1.6T pluggables as well as Optical I/O, its volume share is already substantial.
+
+Tower continues to expand silicon photonics wafer capacity while moving toward heterogeneous integration with III-V compound semiconductors — the material family required for lasers, since silicon barely emits light. After divesting its pluggable module business, Intel pivoted toward Optical I/O between compute dice, built as an optical interconnect chiplet.
+
+### Who is choosing the modulator
+
+NVIDIA is pushing both port density and energy efficiency hard. Quantum-X Photonics targets InfiniBand at 115.2T; Spectrum-X Photonics targets Ethernet at 102.4T and 409.6T. Both tie closely to TSMC's COUPE: 3D stacking combined with microring modulators and external laser sources.
+
+A microring modulator (MRM) is a closed waveguide loop. Light resonates inside the ring; only when the wavelength aligns does it couple strongly with the adjacent bus waveguide, and modulation happens right on that ring. An external laser source (ELS) keeps the laser outside the package, away from the heat of the ASIC.
+
+Broadcom leads in commercial deployment of switch CPO. Its 51.2T Tomahawk 5 (Bailly) has already deployed at scale, followed by the 102.4T Tomahawk 6 (Davisson) — noted at the time as third-generation, 200G-per-lane CPO. It also uses 3D stacking, with a 65 nm PIC and a 7 nm EIC, favoring Mach-Zehnder modulators (MZMs). An MZM splits light into two arms and recombines them, letting the phase difference between the arms decide constructive or destructive interference. It trades die area for thermal stability and manufacturing yield.
+
+Alongside them sits a cluster of Optical I/O startups drawing heavy venture backing and strategic investment from major chipmakers: Ayar Labs with its TeraPHY optical chiplet, Lightmatter with its Passage photonic interposer, and Celestial AI with its Photonic Fabric. Their targets are links between compute chips (often written XPUs) and between compute and high-bandwidth memory (HBM).
+
+### Modules and lasers
+
+Transceiver vendors have not stepped aside. Innolight, Coherent, Lumentum, and Eoptolink still ship the bulk of 800G and 1.6T silicon-photonics pluggables, including LPO (linear-drive pluggable optics), which removes the full equalization DSP from the module so electrical signals drive the modulator more directly. In parallel, they are moving toward three pillars: ELSFP (external laser sources packaged as pluggable modules), optical-engine foundry/assembly services, and fiber array units (FAUs) that bond a ribbon of fibers to align with the chip edge.
+
+One of the tightest bottlenecks upstream is indium phosphide (InP) laser dice and substrates. CPO needs high-power continuous-wave (CW) lasers — lasers that stay steadily lit without self-modulation, leaving modulation to the silicon photonics downstream. Capacity and reliability directly gate volume ramp.
+
+## Centimeter-scale copper gives out first
+
+Per-lane signaling is moving to 224 Gbps PAM4. PAM4 uses four amplitude levels so each symbol carries two bits; 224 Gbps is therefore 112 Gbaud, with a symbol period of roughly 8.9 ps. Preserving symbol shape at baseband requires bandwidth to at least half the baud rate — a Nyquist frequency of 56 GHz.
+
+<p class="eq">224 Gbps ÷ 2 = 112 Gbaud</p>
+
+<p class="eq">T<sub>sym</sub> ≈ 8.9 ps ,&nbsp; f<sub>Nyquist</sub> = 56 GHz</p>
+
+In the previous section, Broadcom's tier was noted as 200G per lane. Do not collapse that figure into 224 Gbps here; both are left as originally recorded.
+
+Electrical signals reaching a pluggable travel like this: a SerDes serializes parallel data on the chip into a high-speed lane, and the far end deserializes it. Leaving the ASIC, that lane runs several centimeters across the PCB to the front-panel module. Insertion loss over those centimeters has already crossed 30–40 dB. A DSP must recover the channel in the digital domain; retimers re-clock and re-launch the degraded signal. Power climbs in both places.
+
+<CpoReach />
+
+CPO collapses that electrical reach to millimeters — or sub-millimeters. Total optical-interconnect power can drop by 50%–70%. Only after taking that cut do rack-level power delivery and cooling stop hitting a wall over a few centimeters of PCB copper.
+
+Adoption starts horizontally, then squeezes inside the rack. Scale-out links more switches into a wider fabric, adding boxes side by side; 102.4T and denser switches have already begun volume CPO adoption, making scale-out today's primary beachhead. Scale-up links more GPUs tightly inside a single domain. Once a rack reaches 72 GPUs, 144 GPUs, or larger domains, passive copper cables (DACs — electrical connectors at both ends, copper in between, no optics) run out of reach, bend radius, and airflow clearance. CPO is pushing into rack backplanes and direct GPU-to-GPU links.
+
+## The laser leaves the package; modulators remain split in two
+
+Inside the package, switch or GPU junction temperatures hit 85 °C, and reach 105 °C at the top end. Lasers dislike heat and have finite lifetimes. The industry has largely stepped back from integrating lasers directly onto the PIC, replacing them with front-panel hot-swappable ELS modules that feed light to the PIC through polarization-maintaining fiber. Polarization-maintaining fiber preserves the polarization state; silicon-photonic modulators expect a specific polarization, and if polarization wanders, modulation drifts with it.
+
+<CpoEls />
+
+Modulators have not converged on a single topology. MRMs draw roughly 1–2 pJ/bit — one to two picojoules per transmitted bit — and occupy a tiny footprint. Each ring selects one wavelength, so dense wavelength-division multiplexing (DWDM, packing many wavelengths into one fiber) lays out naturally along the bus. The price is thermal drift of the resonant wavelength, which requires a closed-loop thermal tuning system using on-chip micro-heaters to pull each ring back onto grid.
+
+MZMs resist ambient thermal drift because they do not rely on a narrow cavity resonance. If the whole die warms uniformly, both arms shift phase together and their phase difference holds. A local hot spot heating only one arm will still skew the phase difference — which is what thermal simulation later has to catch. MZMs avoid the complex thermal-locking loop of rings, at the cost of larger footprint and higher drive voltage. Both modulator families will coexist across different compute-density tiers for a long time.
+
+<CpoMod />
+
+Scaling to volume stalls on three practical engineering problems. First, you have to know a die works before sealing it into a package; wafer-level electro-optical testing to screen known-good die (KGD) still lacks throughput. Second, automated precision alignment between multi-fiber FAUs and edge couplers — the tapered waveguides at the chip edge that match the fiber mode — keeps assembly yield tight. Third, once an optical engine is sealed inside the package, a single failed lane can no longer be hot-swapped out; losing one lane often means replacing the entire module, raising uncomfortable questions around serviceability and total cost of ownership (TCO).
+
+## Electrical and optical can no longer be solved apart
+
+In CPO, electrical signal integrity intertwines with the optical field at sub-millimeter scales. Running electrical in one silo and optical in another no longer predicts behavior under full load. Below are the five breaks I saw as hardest at the time. They read like five separate problems, yet they belong to one electro-optical-electrical (EOE) chain.
+
+### Heat changes the refractive index
+
+Silicon's thermo-optic coefficient is roughly 1.8 × 10⁻⁴ K⁻¹. When temperature moves, the material index moves, and the waveguide's effective index follows — the same neff from the waveguide notes, shared across an entire guided mode.
+
+<p class="eq">dn/dT ≈ 1.8 × 10<sup>−4</sup> K<sup>−1</sup></p>
+
+In a stack like COUPE, heat arrives from two sides: the high-power ASIC underneath, and local hot spots on the EIC drivers above. As heat reaches the PIC, an MRM's resonant wavelength drifts by roughly 0.08–0.1 nm/K. Because the ring interacts strongly with the bus at only one wavelength, drifting off resonance collapses modulation depth. In an MZM, uneven heating throws the two arms out of phase alignment.
+
+<p class="eq">Δλ/ΔT ≈ 0.08–0.1 nm/K</p>
+
+Predicting wavelength unlock and bit-error-rate (BER) degradation at full load requires chaining the simulation end to end: first chip-package-system (CPS) electro-thermal analysis — DC IR drop on the power grid coupled to a 3D thermal resistance network — then mapping temperatures onto optical devices, then placing the on-chip micro-heater control loop inside the same transient run. Drop any link in that chain, and you are only looking at an isolated modulator at room temperature.
+
+<CpoLoop />
+
+Mechanics enters too. In 2.5D and 3D assemblies, silicon, silica, organic substrates, and micro-bumps all have different coefficients of thermal expansion (CTE). When temperature changes, the package warps. Warpage induces stress, and through the photoelastic effect that stress alters the refractive index differently along the two axes, rotating polarization. Polarization-dependent loss (PDL) — the insertion-loss gap between orthogonal polarizations — degrades, while sub-micron misalignment opens between edge couplers and the fiber array, adding coupling loss on top.
+
+### Solvers do not live at the same scale
+
+From transistors to package routing, geometry spans roughly six orders of magnitude. Optical waveguides, grating couplers, and modulators demand sub-micron meshes, typically solved via 3D finite-difference time-domain (FDTD) — stepping Maxwell's equations forward on a fine space-time grid — or eigenmode expansion (EME), which slices the structure along propagation and stitches local modes together.
+
+The package interposer, through-silicon vias (TSVs), micro-bumps, and high-speed SerDes traces sit at millimeter-to-centimeter scales, extracted via 3D finite-element methods (FEM) or method of moments (MoM). Drivers and transimpedance amplifiers (TIAs, converting photocurrent back into voltage) live in nanometer-scale transistor SPICE transients. No single solver wants to take all three scales in one pass.
+
+Today's usual glue exports optical behavior as S-parameters or lookup tables and feeds them into circuit simulation. Data almost always flows one way. Faint back-reflections at package interfaces are easily dropped. Even a tiny reflection traveling back into the laser drives up relative intensity noise (RIN) — fluctuations in laser output power — and can trigger mode hopping. Solving this requires a unified time-frequency framework where light travels in both directions. That is not yet routine workflow.
+
+### A 224G optical channel is not linear
+
+Electrical channel simulation treats the link as linear time-invariant (LTI): measure an impulse response, convolve it, and push millions of bits statistically through IBIS-AMI — the behavioral interface delivered by SerDes vendors containing the equalizer models — to inspect eye diagrams and BER. It runs fast precisely because it assumes time-invariance and amplitude linearity.
+
+In an EOE link, those assumptions break. An MZM's transmission follows a cosine of the phase difference between its arms, not a straight line. An MRM has an asymmetric Lorentzian line shape whose electro-optical bandwidth shifts with bias voltage. Lasers exhibit chirp, shifting wavelength during modulation. Fiber introduces chromatic dispersion (CD), sending different wavelengths at different speeds. Photodetectors are square-law devices: they respond to optical intensity rather than electric field, so current scales with the squared modulus of the field and retains optical carrier phase. Summing two fields before squaring generates cross-terms absent from linear electrical models.
+
+<p class="eq">I ∝ |E|<sup>2</sup></p>
+
+To carry optics into circuit simulation, the industry largely writes photonic devices in Verilog-A. Those models must track multiple wavelengths (for DWDM), two polarizations, and complex optical field envelopes. At 224 Gbps PAM4, a symbol lasts only ~8.9 ps. Chromatic dispersion makes group delay vary with frequency — different spectral components arrive at different times. Encoding that relationship in Verilog-A frequently causes SPICE matrices to diverge, or forces timesteps finer than a single symbol, blowing up runtime.
+
+On the electrical end sits equalization: feed-forward equalization (FFE) cancels inter-symbol interference with taps, continuous-time linear equalization (CTLE) boosts high frequencies in the analog domain, decision-feedback equalization (DFE) subtracts post-cursor tails using decided bits, or an ADC digitizes the signal for DSP equalization. Today those blocks live inside statistical IBIS-AMI flows. Coupling a nonlinear optical segment seamlessly into that flow remains a hard gap in the toolchain.
+
+### Parasitics between the two dice
+
+224 Gbps PAM4 puts the Nyquist frequency at 56 GHz, with harmonics extending past 100 GHz. Between the EIC driver output stage and the PIC modulator electrodes, pads and bumps add tens of femtofarads of capacitance and tens of picohenries of inductance. Often that tiny parasitic ceiling caps the electro-optical modulation bandwidth.
+
+The two dice are built on different process nodes with different PDKs (process design kits): an electrical PDK on one side and an electronic-photonic EPDA PDK on the other. Layout sign-off requires cross-die 3D electromagnetic parasitic extraction (PEX) followed by joint co-tuning of three elements: driver output impedance, the micro-bump transition, and the characteristic impedance of the PIC's traveling-wave electrode (TWE).
+
+A traveling-wave electrode turns the modulator electrode into a microwave transmission line so the RF wave travels alongside the optical wave. Microwave group velocity must match optical group velocity — velocity matching. Miss that match, and modulation smears unevenly along the electrode until the eye closes.
+
+### A 1 nm width shift is not a process corner
+
+Because silicon and silica have a high refractive-index contrast, waveguides are acutely sensitive to geometry. A waveguide is only a few hundred nanometers wide; a 1 nm etch variation shifts effective index noticeably. Silicon thickness is equally sensitive.
+
+Electrical design relies on process corners — FF, SS, TT, for fast, slow, and typical transistors. Those corners barely translate to silicon photonics. Sensitivity to linewidth is not monotonic across devices; wider does not push every metric in the same direction. Interferometric structures such as Mach-Zehnder interferometers (MZIs) and arrayed waveguide gratings (AWGs — banks of waveguides with stepped path lengths that split wavelengths) care far more about local mismatch between neighboring waveguides on the same die than about wafer-wide uniform offsets.
+
+What designers want is spatially correlated Monte Carlo analysis: sampling geometry according to wafer-level spatial correlation, solving electrical, optical, and thermal physics together to predict yield, and checking how much power margin remains for on-chip thermal tuning. Both models and compute still strain under that load.
+
+Related notes live on neighboring layers. [A few decibels an MZM EOE budget tends to forget](/posts/mzm-eoe-link-budget/) covers the system-level link-budget terms that are easy to drop. The waveguide physics itself is in [Why light stays in a waveguide](/posts/why-a-waveguide-holds-light/) and [The third mode a 500 nm strip should not have kept](/posts/soi-strip-fde-third-mode/) — where the thermo-optic shift of neff starts at the device level.

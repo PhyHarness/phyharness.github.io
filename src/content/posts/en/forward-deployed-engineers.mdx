@@ -1,0 +1,73 @@
+---
+title: "Forward Deployed Engineers (FDE): The Hottest Role of the AI Era"
+description: "Reference notes on Forward Deployed Engineers: what the role is, where it came from, what FDEs do day to day, why demand surged, and how the role shifted in 2026. Summarized from The Pragmatic Engineer."
+pubDate: 2026-12-02
+tags: ["FDE", "Forward Deployed Engineer", "AI", "Agent Engineer", "OpenAI", "Palantir"]
+category: "gezhi"
+featured: false
+draft: false
+---
+
+> Note: This post synthesizes and summarizes an online reference—Gergely Orosz's August 2025 essay, *"What are Forward Deployed Engineers, and why are they so in demand?"* (link at the bottom for reference).
+
+## In one sentence
+
+A Forward Deployed Engineer (FDE) is **an engineer embedded on-site with a customer to make a product actually work inside an enterprise**. Andreessen Horowitz (a16z) called it "the hottest role in tech." Open positions quadrupled over the past 12 months, prompting the author to unpaywall the piece in November 2026.
+
+## Where the role came from
+
+Palantir invented the role in the early 2010s, calling it "Delta" internally. Prior to 2016, Palantir employed more FDEs than conventional software engineers.
+
+Palantir's customers were largely government agencies and traditional large enterprises whose systems were notoriously hard to integrate. Palantir embedded engineers on-site to solve problems under a "one customer, many capabilities" model—the inverse of standard product engineering's "one capability, many customers." FDEs are frequently mistaken for consultants, but the difference is sharp: consultants deliver one-off recommendations, whereas FDEs stay embedded and build missing capabilities directly into the product themselves.
+
+## What FDEs do day to day
+
+OpenAI's FDE team breaks the job into three phases:
+
+1. **Scoping:** Spend several days on-site sitting beside frontline users, map real workflows, locate the highest-value opportunity, and prototype using synthetic data.
+2. **Validation:** Hold off on shipping and first answer whether the scoped problem is actually worth building. The mechanism is building evals (quality benchmarks for LLM applications), labeling alongside users, scaling the dataset, iterating, and producing a report scoring eval performance against targets. Validating before delivery is rare in software—because what customers say they need often diverges sharply from their real data and systems on the ground.
+3. **Delivery:** Stay embedded, visiting the customer site several days a week to build, demo, and launch a minimal end-to-end solution in production.
+
+One concrete example: John Deere wanted to replace phone calls teaching farmers how to operate machinery with personalized notifications helping them adopt newer weed-control techniques and use less herbicide. An FDE and team lead flew straight to farms in Iowa and shipped the integration before planting season began.
+
+Ramp's FDE team distilled four operating principles:
+
+- **Always start with scoping:** Ask two more questions about what a customer says they want built, and you often find that tweaking an existing workflow solves it—saving days of engineering.
+- **Generalize whenever possible:** Avoid building bespoke "octopus" code for each account; aim for reusable abstractions that win repeatedly.
+- **Iterate at high tempo:** The closer you are to the customer, the less settled the requirements and the more valuable rapid feedback—perfection is the enemy of good.
+- **You only win when the customer wins:** Success is measured by customer outcomes, not features shipped—sometimes barely any code needs to be written.
+
+## Why the role is booming now
+
+The root cause is **the gap between model capability and enterprise deployment**. AI labs have powerful models, yet rarely know exactly what to build to penetrate large enterprises and public-sector organizations. FDEs exist to bridge that gap.
+
+Leo Mehr, an engineering leader at Ramp, framed the shift sharply: execution used to be the moat—simply being able to build something hard was rare. With LLMs making execution steadily cheaper, **knowing what to build is becoming the primary differentiator**. And knowing what to build requires sitting close enough to the customer.
+
+## FDE vs. Solutions Architect vs. Agent Engineer
+
+| Role | Core difference |
+| :--- | :--- |
+| Solutions Architect (SA) | Advisory-leaning; rarely writes code directly inside customer infrastructure; typically builds MVPs or PoCs on anonymized data |
+| FDE | Writes code directly inside the customer's infrastructure using the customer's tools; delivery bar is a live production app passing evals |
+| Agent Engineer | A newer title used by AI startups such as Sierra for engineers integrating AI support agents into customer stacks; the author views AI-focused FDEs and Agent Engineers as essentially the same role |
+
+## Compensation and career paths
+
+Compensation sits roughly on par with—or slightly below—equivalent software engineering levels. Figures cited from Levels.fyi: roughly $286k total comp for a mid-level FDE at Scale.ai, ~$185k mid-level at Windsurf, and ~$160k junior at Commure.
+
+On career tracks, Ramp maps FDEs directly onto its standard software engineering ladder. Palantir leaves paths more open-ended: many FDEs move on to lead products, own major accounts, or found companies—6 out of the 15 engineers on Ramp's FDE team were former founders.
+
+## What changed in 2026 (author's update)
+
+- Almost all FDE roles today are "AI-native FDEs," hired by companies selling AI products.
+- In most companies, however, FDEs no longer feed much code back into the core product; the two-way contribution described in the 2025 piece has faded.
+- The boundary between FDE and a hybrid "Solutions Architect + Product Engineer" role is blurring.
+- For seasoned senior engineers, the role is not necessarily the most glamorous; for developers stuck in environments with little hands-on AI work, it offers a fast on-ramp to real AI-native production experience.
+
+## A familiar parallel in our own industry
+
+Interestingly, a reader in the comments pointed out that semiconductors and EDA have had a closely analogous role for decades: the **FAE (Field Application Engineer)**. FAEs also embed on-site with customers and integrate engineering solutions into real workflows—just around hardware, EDA tools, and components instead of models. FDE is, in many ways, the FAE of the AI era: the technology stack turned over, but the rule that the engineer closest to the customer decides whether a product actually lands has not changed.
+
+---
+
+**Source reference:** Gergely Orosz, "What are Forward Deployed Engineers, and why are they so in demand?", *The Pragmatic Engineer*, 2025-08-12. https://newsletter.pragmaticengineer.com/p/forward-deployed-engineers

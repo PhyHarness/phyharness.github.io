@@ -1,0 +1,100 @@
+---
+title: "On the same strip, a bend TE0 can take may not hold TM0"
+description: "Reading a 2.5D variational effective-index FDTD radius sweep of a 90° circular bend: when absorption, scattering, bend radiation, and mode mismatch dominate, and why a bend radius chosen for TE0 may be too tight for TM0."
+pubDate: 2026-11-18
+tags: ["Bend", "FDTD", "TE", "TM", "Loss"]
+category: "siph"
+featured: false
+draft: false
+---
+
+In the previous two notes I pinned down a 500 nm wide, 220 nm thick silicon strip: when it is uniform along z, FDE keeps TE0 and TM0 and throws out the root stuck against the silica. TE0 is bound tightly, with a higher n<sub>eff</sub>; TM0 is looser, with a longer tail. See [Why light stays in a waveguide](/posts/why-a-waveguide-holds-light/) and [The third mode a 500 nm strip should not have kept](/posts/soi-strip-fde-third-mode/).
+
+This note bends that strip through 90°. As the cross-section turns along a circular arc, light has a chance to shed off the outside of the curve. The questions become: where does the loss come from, how large a radius is enough, and is the number chosen for TE0 enough for TM0?
+
+The numbers come from a completed local sweep, not a standalone empirical formula. The method is 2.5D variational effective-index FDTD (2.5D-FDTD) at 1550 nm. The structure is still the same fully etched strip, with Palik data for both silicon and silica, swept over radii of 1, 2, 3, 5, 8, and 10 µm—first for TE0, then for TM0 over the same set of radii. Material interfaces are ideally smooth, with no sidewall roughness added.
+
+The reported loss is computed from |T<sub>backward</sub>| of the fundamental mode in the output straight waveguide, written as
+
+<p class="eq">Loss (dB) = −10 log<sub>10</sub>(T)</p>
+
+That number bundles two things together: radiation along the curved section itself, and the two junctions where the straight waveguide enters and exits the bend. They were not separated in this sweep. Transmission at the input side stays close to 1, confirming that the source launches the intended mode.
+
+So this is no longer an FDE-only step. FDE asks whether a mode can travel on a uniform cross-section; checking whether light radiates off a curve and accounting for the junctions requires unfolding the structure along the path. Here I used 2.5D variational time-domain rather than 3D full-wave FDTD. The reasoning sits in [Silicon photonics modeling: what each of the four solvers is solving](/posts/siph-modeling-methods/): the geometry changes along the path, and power has to radiate out.
+
+## Bend too tight, and light sheds off the outside
+
+Inside a bent waveguide, the mode shifts slightly toward the outer edge. The smaller the radius, the farther it shifts. Once the outer tail reaches the region where the cladding can support propagating waves, power radiates away along the tangent. A looser mode has a longer tail and crosses that boundary sooner at the same radius.
+
+On this strip, TM0 is that looser mode. Earlier FDE gave n<sub>eff</sub> ≈ 2.445 for TE0 and ≈ 1.771 for TM0. In this 2.5D-FDTD run the source-mode indices sit slightly higher (≈ 2.490 for TE0, ≈ 1.856 for TM0); that offset comes from the 2.5D variational effective-index collapse, not from changing the strip.
+
+The sweep moves in the exact direction that picture predicts. The tightest point is TM0 at R = 1 µm, with 4.867 dB of loss over 90°. On the field plot, a clear plume of radiation peels off the outside of the bend, and the guided mode leaving the arc is noticeably dimmer. At the same radius, TE0 loses 0.924 dB: there is radiation on the outside, but most of the power stays in the strip. The gentlest point is TE0 at R = 10 µm, at just 0.002 dB, with the field hugging the strip and no visible radiation outside.
+
+| Polarization | R (µm) | T (output fundamental) | Loss (dB) |
+| --- | ---: | ---: | ---: |
+| TE0 | 1 | 0.808387 | 0.9238 |
+| TE0 | 2 | 0.962464 | 0.1662 |
+| TE0 | 3 | 0.982907 | 0.0749 |
+| TE0 | 5 | 0.993533 | 0.0282 |
+| TE0 | 8 | 0.998679 | 0.0057 |
+| TE0 | 10 | 0.999531 | 0.0020 |
+| TM0 | 1 | 0.326043 | 4.8672 |
+| TM0 | 2 | 0.606262 | 2.1734 |
+| TM0 | 3 | 0.804212 | 0.9463 |
+| TM0 | 5 | 0.951333 | 0.2167 |
+| TM0 | 8 | 0.985953 | 0.0614 |
+| TM0 | 10 | 0.991369 | 0.0376 |
+
+<BendLossPick />
+
+Loss drops steeply with radius rather than accumulating gradually along the path. A 90° arc has length πR/2: about 1.57 µm at R = 1 µm and about 15.7 µm at R = 10 µm. If material absorption were the main culprit, a longer path would mean higher loss. The table runs the other way. Bend radiation drives this curve.
+
+The three plots below are top-down |E|² maps exported from the same sweep, not hand-drawn sketches. Each color scale is normalized to its own plot, so absolute brightness cannot be compared across the three images.
+
+<Figure
+  src="/images/siph/field_TM0_R1um.png"
+  alt="Top-down |E|² of a 90-degree bend for TM0 at radius 1 µm. A strong radiation plume sheds off the outer edge and the output arm is much dimmer than the input."
+  caption="Tightest case: TM0, R = 1 µm, loss 4.867 dB. A plume of radiation peels off the outer edge, leaving a much weaker guided mode at the exit."
+  width={868}
+  height={756}
+/>
+
+<Figure
+  src="/images/siph/field_TE0_R1um.png"
+  alt="Top-down |E|² of a 90-degree bend for TE0 at the same 1 µm radius. Lighter radiation appears outside the bend while the output arm stays relatively bright."
+  caption="TE0 at the same radius, R = 1 µm, loss 0.924 dB. Some power radiates off the outside, but most of it remains in the strip."
+  width={868}
+  height={756}
+/>
+
+<Figure
+  src="/images/siph/field_TE0_R10um.png"
+  alt="Top-down |E|² of a 90-degree bend for TE0 at radius 10 µm. The field stays tight to the waveguide with no visible outward radiation."
+  caption="Gentlest case: TE0, R = 10 µm, loss 0.002 dB. The field hugs the strip with nothing visibly shedding outside."
+  width={868}
+  height={756}
+/>
+
+## Four loss mechanisms, and when each one surfaces
+
+Waveguide loss is often lumped into a single number, yet at least four distinct mechanisms sit underneath it. They do not peak at the same radius.
+
+Absorption comes from the imaginary part of the material index and scales roughly with path length, growing slowly with radius. Undoped bulk silicon absorbs very little near 1550 nm. Over a bend of a few microns to ten-odd microns, absorption cannot explain a loss that plunges with radius, nor why TM0 sits so far above TE0 at the same radius. Absorption was not broken out separately in this sweep.
+
+Scattering comes from sidewall roughness and fabrication defects. On a real chip, once the bend is gentle enough that radiation vanishes, propagation scattering along the strip usually sets the floor. Here the geometry is ideally smooth with no roughness in the solver, so the small residuals at large radius cannot be read as scattering.
+
+Bend radiation is the main actor when the turn is tight. It falls rapidly with radius and hits weakly bound modes much harder. From 1 µm to 5 µm, TE0 drops from 0.924 dB to 0.028 dB while TM0 drops from 4.867 dB to 0.217 dB; that drop is bend radiation.
+
+Mode mismatch at the straight-to-bend junctions arises because the straight-waveguide mode and the bent-waveguide mode do not align. Because the bent mode shifts outward, part of the power fails to couple into the output fundamental mode, and the effect grows stronger at smaller radii. The T reported here folds junction mismatch together with radiation without separating them. At large radii, radiation fades and junction mismatch becomes relatively more visible in the residual, but this dataset is not enough to declare the 0.002 dB or 0.038 dB tail to be "junction mismatch alone."
+
+Failure has two ends. Too tight a bend flings power off the outside; TM0 at R = 1 µm is that end. A very large radius does not guarantee zero loss either: in a fabricated chip, scattering is still there and the junctions are still there. The tiny large-radius residuals in this ideal bend do not represent a post-fabrication floor.
+
+## 5 µm works for TE0, not for TM0
+
+If the budget for a single 90° bend sits around 0.1 dB, TE0 is already at 0.075 dB by R = 3 µm and 0.028 dB at R = 5 µm. I set the engineering bend radius for TE0 at 5 µm: the margin is clear without making the turn needlessly large to chase another 0.02 dB.
+
+At that same 5 µm, TM0 is 0.217 dB—nearly eight times TE0 and well above the 0.1 dB line. To pull TM0 under 0.1 dB, the table has to go out to R = 8 µm (0.061 dB). Even at R = 10 µm, TM0 still carries 0.038 dB while TE0 is down to 0.002 dB.
+
+The reason is still confinement. Because the TM0 field reaches further into the oxide along the thickness direction, it radiates more readily off the outside of a curve and typically suffers more offset at the straight-to-bend junctions. Locking in a bend radius from TE0 alone and then reusing it for TM—or for routing that needs both polarizations clean—leaves TM too tight.
+
+Methodologically, this step moved beyond FDE without jumping straight to 3D full-wave. All numbers, field plots, and the loss definition come from this 2.5D-FDTD sweep. Separating bend loss by mechanism, and recognizing that different polarizations on the same cross-section demand different bend radii, follows the framework in chapter 3 of Lukas Chrostowski and Michael Hochberg, *Silicon Photonics Design: From Devices to Systems* (Cambridge University Press, 2015). The book supplies only the framework.

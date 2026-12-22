@@ -1,0 +1,169 @@
+---
+title: "2D uniform grating coupler: why physical TE is labeled TM in the solver"
+description: "Postmortem of the chapter 5 baseline 2D FDTD run for a 220 nm SOI uniform grating coupler: from 86/86 passing offline tests yet two crashes, to a minimal physical probe exposing six deep traps, and a reproducible result with 99.74% energy conservation and a +10.37° air-side main lobe."
+pubDate: 2026-11-27
+tags: ["grating-coupler", "FDTD", "FDE", "TE"]
+category: "siph"
+featured: false
+draft: false
+---
+
+The previous notes stayed on-chip: bent waveguides, directional couplers, Y-branches, and [t and κ on an open arc are not yet a ring](/posts/siph-ring/). Chapter 5 (Optical I/O) brings light out of the silicon waveguide, through the oxide cladding, and upward off the chip.
+
+The easiest way to go astray on a grating coupler is to jump straight into 3D FDTD, fiber mode-overlap integrals, and sweeps over etch depth and duty cycle. If the underlying slab effective index, monitor sign conventions, or solver polarization label are wrong from the start, an optimizer will faithfully fit a broken world.
+
+This round therefore holds a strict boundary: a **2D FDTD baseline diagnostic (report-only)**. No 3D, no apodization, no focusing fan, and no fiber-coupling sign-off—only pinning down the core physics, monitor definitions, and live solver chain for a 220 nm SOI uniform grating.
+
+## Locked round-one physical definitions
+
+The run uses the same Palik material baseline locked across the earlier notes:
+
+- **Layer stack**: 220 nm SOI device silicon, 2.0 µm buried oxide (BOX SiO<sub>2</sub>), 2.0 µm upper SiO<sub>2</sub> cladding, and a silicon substrate below; the origin y = 0 sits at the BOX/device-silicon interface, with +x along propagation and +y normal to the chip.
+- **Grating geometry**: 70 nm shallow etch (150 nm remaining silicon in the grooves), duty cycle DC = unetched tooth width / Λ = 0.50, 20 uniform periods.
+- **Wavelength and physical polarization**: center wavelength λ = 1550 nm, broadband sweep across 1500–1600 nm (101 points, 1 nm step); physical polarization locked to **TE<sub>Ez</sub>**—meaning the 2D simulation plane is x (propagation) × y (chip normal), with the electric field E<sub>z</sub> perpendicular to that plane, corresponding to quasi-TE<sub>0</sub> in a 3D strip waveguide.
+- **Material dispersion**: built-in `Si (Silicon) - Palik` and `SiO2 (Glass) - Palik`, queried live at 1550 nm and recorded rather than hard-coding textbook constants like 3.47 / 1.444.
+- **Initial period (never hand-entered)**: first run 1D slab FDE (`1D Y:X prop`) separately for the tooth (220 nm) and groove (150 nm) fundamental modes, take the duty-cycle-weighted effective index, compute the starting pitch for an air-side angle θ<sub>air</sub> = +10° (tilted toward +x) from the grating phase-matching relation, write it to `neff_and_period.json`, and have FDTD read that file to build the geometry:
+
+<p class="eq">n<sub>eff</sub> = 0.50 · n<sub>tooth</sub> + 0.50 · n<sub>groove</sub>,&emsp;Λ = λ / (n<sub>eff</sub> − sin θ<sub>air</sub>)</p>
+
+You cannot reuse the 500 nm × 220 nm strip index n<sub>eff</sub> ≈ 2.445 from earlier notes here. A 2D cross-section is infinite along z, with no 500 nm lateral confinement, so the TE fundamental of a 220 nm silicon slab at 1550 nm sits all the way up at 2.848. Substituting the strip n<sub>eff</sub> shifts the starting pitch by more than 60 nm and throws the main lobe completely off target.
+
+## From v1 to v4: why 86/86 green offline tests still failed twice on hardware
+
+Before v5 ran cleanly, the script went through four strict offline review iterations:
+
+| Revision | What happened | Defect exposed |
+| --- | --- | --- |
+| v1 | Rejected in review | P<sub>in</sub> used net power flux instead of mode-expanded forward power; P<sub>down</sub> guessed its sign from a full-spectrum sum; silent fallback risks in FDE and main-lobe extraction. |
+| v2 | Monitor definitions fixed | Locked P<sub>in</sub> = T<sub>forward</sub> and pointwise P<sub>down</sub> = −T, but solver fallbacks were not yet sealed off. |
+| v3 | Cleared dual review, first live run, crashed at 8.5 s | Index query returned a `shape=(1,1)` 2D array; calling `complex(val)` directly raised `TypeError`. |
+| v4 | Added scalar coercion, passed 86/86 offline tests, re-approved, exited at 0.126 s | Old receipts inside `output\gc_uniform_2d_fdtd_v1` were moved out, but the empty directory itself remained; the script checked `OUT.exists()` and aborted before starting the solver. |
+
+On the surface, v4 tripped on a mechanical housekeeping slip—leaving an empty folder behind. What actually made the hair stand up came ten seconds later: once we ran a read-only minimal physical probe that printed actual return values, units, and field components straight from the solver, it turned out that **even if v4 had removed the empty directory, five deeper landmines waiting downstream would have ruined the physics completely**.
+
+## Six traps uncovered by a minimal physical probe
+
+Printing every key physical quantity, API return value, unit, and field component exposed all six traps one by one:
+
+### 1. The overwrite guard treated an empty directory as existing output
+
+The original anti-overwrite guard checked `OUT.exists()`, refusing to run even on an emptied directory. In v5, the failed v4 receipts were archived cleanly into `output\v4_fail_receipts_archived\` and the empty target directory was removed, preserving history while letting the fresh run create its output path from scratch.
+
+### 2. The index query's second argument is frequency (Hz), not wavelength (m)
+
+The original script first passed wavelength `1550e-9`, expecting a wrong-unit exception to fall back to `c / 1550e-9`. The solver **never threw an error**—it quietly interpreted `1.55e-6` as 1.55 µHz (near DC / extreme far-IR) and returned bogus indices without complaint:
+
+- Passing wavelength `1550e-9`: Palik Si returned `3.414 + 0.003j`, and **Palik SiO<sub>2</sub> returned `1.953 + 0.009j`**;
+- Passing frequency `c / 1550e-9 ≈ 1.9341×10<sup>14</sup> Hz`: Palik Si returned **`3.476380`** and **Palik SiO<sub>2</sub> returned `1.444002`** (`shape=(1, 1)`, `complex128`), matching every earlier note.
+
+Left unfixed, converting the radiation angle into air via n<sub>clad</sub> sin θ<sub>clad</sub> = sin θ<sub>air</sub> would have been completely distorted.
+
+### 3. Including the silicon substrate inside the FDE window let substrate modes hijack mode selection
+
+To mirror the FDTD stack, the FDE domain spanned y = −3.5 µm to +2.22 µm, including 1.5 µm of the bottom silicon substrate. A 1.5 µm silicon slab is nearly seven times thicker than the 220 nm device layer and supports a crowd of guided modes with higher n<sub>eff</sub>.
+
+Inspecting the first 10 modes of the 220 nm tooth (`1D Y:X prop`) proved it immediately: `mode 1` through `mode 8` ran from n<sub>eff</sub> = 3.467 down to 2.873, where `mode 2 (3.442)`, `mode 4 (3.335)`, `mode 6 (3.150)`, and `mode 8 (2.873)` were all 100% E<sub>z</sub> yet carried 97%–99.9% of their power in the substrate (`dev_frac = 0.0`). Only **`mode 9`** (n<sub>eff</sub> = 2.848133, `dev_frac = 0.9995`, `sub_frac = 0.0`) was the true 220 nm device-layer slab fundamental.
+
+When a substrate is inside the FDE window, sorting by highest n<sub>eff</sub> alone fails. v5 added a device-layer confinement criterion (`dev_confinement_frac >= 0.50`) and cross-checked it automatically against a substrate-free FDE window (y = −2.0 µm to +2.22 µm): the tooth differed by `3.11×10<sup>−15</sup>` and the groove by `1.38×10<sup>−14</sup>`—machine-precision agreement.
+
+### 4. TE / TM polarization labels invert in 2D FDTD (the subtlest physics trap)
+
+This was the single most valuable catch of the entire debug. On the first live v5 FDTD run, the process exited with code 0 and zero warnings, yet checking the numbers exposed trouble immediately: P<sub>up</sub> / P<sub>in</sub> at 1550 nm was only 0.193, the E<sub>z</sub>-only main lobe pointed to an absurd −85.59°, and the built-in 2D far-field projection pointed to −28.95°.
+
+A read-only inspection of all six field components on the mode source and monitors revealed the cause in seconds:
+
+| 2D FDTD (XY plane) polarization label | Actual electromagnetic fields excited | 220 nm mode n<sub>eff</sub> | Physical chip polarization |
+| --- | --- | ---: | --- |
+| `"fundamental TE mode"` | E<sub>x</sub> (38.8%), E<sub>y</sub> (61.2%), **E<sub>z</sub> = 0.0%**, H<sub>z</sub> | 2.0660 | **Physical slab TM mode** (not what we want) |
+| `"fundamental TM mode"` | E<sub>x</sub> = 0, E<sub>y</sub> = 0, **E<sub>z</sub> = 100.0%**, H<sub>x</sub>, H<sub>y</sub> | **2.8465** | **Physical slab TE<sub>Ez</sub> mode (maps to 3D strip TE<sub>0</sub>)** |
+
+Because 2D FDTD runs in the XY plane by default, it defines in-plane electric fields (E<sub>x</sub>, E<sub>y</sub>, H<sub>z</sub>) as 2D-TE and out-of-plane electric fields (E<sub>z</sub>, H<sub>x</sub>, H<sub>y</sub>) as 2D-TM. In our 2D grating cross-section, y is the chip normal and z is the lateral width, so the polarization corresponding physically to 3D quasi-TE<sub>0</sub> is E<sub>z</sub>—which is `"fundamental TM mode"` in the 2D solver's convention.
+
+The v1–v4 spec simultaneously locked "physical polarization is TE<sub>Ez</sub>, extract the main lobe from E<sub>z</sub> only" while forcing the 2D mode source to `"fundamental TE"`. Those two statements contradicted each other physically, leaving E<sub>z</sub> identically zero at the monitors. v5 switched the mode source and `P_in` explicitly to the E<sub>z</sub> polarization option, then inspected the updated source profile directly and asserted E<sub>z</sub> energy fraction ≥ 99% and n<sub>eff</sub> ≈ 2.8465—anchoring physical polarization to the actual field components instead of a string label.
+
+### 5. Mode-expansion monitor geometry type and property readback
+
+Live probing showed that in 2D simulations the mode-expansion monitor rejects a 1D line geometry and requires a normal-plane geometry (only ordinary power monitors accept a 1D line); in addition, reading back the polarization property returns a different string format from the shorthand written in, so strict string equality checks in the original script failed outright.
+
+### 6. Structured monitor data unpacking and groove index verification
+
+Power monitors return a structured dictionary dataset containing both transmission and wavelength arrays, which must be unpacked by explicit key names rather than assumed scalar attributes. v5 also placed a passive index monitor inside the 70 nm etched groove (y = 185 nm), measuring n = 1.4440 and confirming that the grooves are filled with Palik SiO<sub>2</sub> rather than background air.
+
+## Geometry, monitor definitions, and measured PML margins
+
+The diagram below is plotted directly from actual FDTD coordinates and the meshed grid, marking the layer stack, source, all five monitors, and the measured inner boundaries of the top and bottom 8-layer PMLs:
+
+<Figure
+  src="/images/siph/gc_2d_stack_and_monitors.png"
+  alt="2D FDTD cross-section of the 220 nm SOI uniform grating coupler showing the mode source, P_in mode-expansion plane, P_up upper-cladding monitor, P_down substrate monitor, and measured top and bottom PML inner-boundary margins."
+  caption="Chapter 5.2 uniform grating 2D FDTD stack, monitor placement, and measured PML margins. Continuous layers extend 1 µm past the simulation boundary into the PML."
+  width={2180}
+  height={998}
+/>
+
+Three measurement definitions keep the budget trustworthy:
+
+- **`P_in` uses mode-expanded `T_forward` only**: placed on the unetched input slab at x = −5 µm (mode source at x = −10 µm, first grating tooth at x = 0), counting only forward (+x) fundamental power—never `sourcepower` and never net flux contaminated by back-reflection.
+- **Strict pointwise sign convention for `P_up` and `P_down`**: under the y-normal monitor convention where +T points along +y, `P_up` (at y = +1.22 µm inside the upper SiO<sub>2</sub> cladding) takes +T pointwise, while `P_down` (at y = −2.50 µm, 0.5 µm below the BOX/substrate interface so 2.0 µm BOX reflection interference is naturally included in directionality) takes −T pointwise, never inferring sign from a spectral sum.
+- **Measured clearance to PML inner boundaries**: reading the actual 165 y-mesh points gives a top PML thickness of ~0.450 µm and a bottom PML thickness of ~0.190 µm; `P_up` sits **0.550 µm** clear of the top PML inner face and `P_down` sits **0.810 µm** clear of the bottom PML inner face—both safely outside the absorbing layers.
+
+## Complete baseline results and physical reading
+
+With polarization corrected, the full pipeline (two slab FDE solves + writing and reading the pitch JSON + 101-point 1500–1600 nm 2D FDTD CPU run + full audit) finished in **21.5 s**, with the FDTD solve itself taking **5.33 s** and ending cleanly at `status = 2` (autoshutoff at `1e-5`).
+
+### Slab FDE and starting pitch
+
+| Parameter | Measured value | Notes |
+| --- | ---: | --- |
+| Palik index @ 1550 nm | Si: 3.476380 / SiO<sub>2</sub>: 1.444002 | Queried live at f = c / 1550 nm |
+| Tooth slab mode n<sub>tooth</sub> (220 nm) | 2.848133 | `1D Y:X prop`; 3.11×10<sup>−15</sup> diff vs. no-substrate check |
+| Groove slab mode n<sub>groove</sub> (150 nm) | 2.539655 | `1D Y:X prop`; 1.38×10<sup>−14</sup> diff vs. no-substrate check |
+| Duty-cycle-weighted n<sub>eff</sub> (DC = 0.50) | 2.693894 | 0.50 × n<sub>tooth</sub> + 0.50 × n<sub>groove</sub> |
+| Starting pitch Λ (target θ<sub>air</sub> = +10°) | 615.019 nm | Written to `neff_and_period.json` before building FDTD |
+
+### Power split, directionality, and energy conservation across 1500–1600 nm
+
+<Figure
+  src="/images/siph/gc_2d_spectrum_and_directionality.png"
+  alt="Normalized channel power split, four-channel energy conservation sum, and upward radiation directionality across 1500 to 1600 nm for the 2D FDTD uniform grating coupler."
+  caption="Power split across all channels and upward directionality D(λ) from 1500 to 1600 nm. At 1550 nm, P_up / P_in = 62.09% (−2.07 dB), directionality D = 65.76%, and the four-channel sum reaches 99.74%."
+  width={2380}
+  height={875}
+/>
+
+At 1550 nm, forward input mode power is `P_in = 1.000007` (holding within `0.99959–1.00050` across 1500–1600 nm). Normalized to `P_in`, all four channels are clean:
+
+| Channel (1550 nm) | Share | dB / notes |
+| --- | ---: | --- |
+| Upward radiation P<sub>up</sub> / P<sub>in</sub> | 62.09% | −2.07 dB (peaks at 1546 nm, 62.14%) |
+| Downward into substrate P<sub>down</sub> / P<sub>in</sub> | 32.32% | −4.90 dB |
+| Right-end residual through P<sub>through</sub> / P<sub>in</sub> | 4.87% | 20 periods already radiate ~94.4% of incident power |
+| Input fundamental reflection \|R<sub>mode</sub>\| / P<sub>in</sub> | 0.45% | +10° tilt avoids strong second-order Bragg back-reflection |
+| **Energy conservation audit sum** | **99.74%** | (P<sub>up</sub> + P<sub>down</sub> + P<sub>through</sub> + \|R<sub>mode</sub>\|) / P<sub>in</sub> |
+| **Upward directionality D(1550 nm)** | **65.76%** | P<sub>up</sub> / (P<sub>up</sub> + P<sub>down</sub>), including 2.0 µm BOX interference |
+
+On **3 dB bandwidth**: in panel (a), `P_up / P_in` stays between 56.1% and 62.1% across the entire 1500–1600 nm window—well above the 31.07% half-power line—so it is reported honestly as **`truncated` (clipped on both sides, no extrapolation)**. Physically this makes complete sense: `P_up` measures total power crossing the entire upper cladding plane, where wavelength dispersion mainly steers the radiation angle rather than shutting off radiation. The familiar 30–50 nm coupling bandwidth comes from overlaying a single-mode fiber's fixed acceptance angle and Gaussian mode overlap, which belongs to the next round.
+
+### Cross-checking the 1550 nm main-lobe radiation angle
+
+<Figure
+  src="/images/siph/gc_2d_farfield_radiation.png"
+  alt="Cross-check of the 1550 nm main-lobe angle from windowed FFT of near-field Ez in the upper cladding versus the built-in 2D far-field projection, alongside the air-side angular spectrum after Snell's law."
+  caption="1550 nm far-field main-lobe verification: (a) windowed FFT of near-field E_z (+7.159°) agrees with the built-in 2D far-field projection (+7.123°) to within 0.036°; (b) refracted into air, the main lobe lands at +10.37°, just 0.37° from the +10° starting target."
+  width={2340}
+  height={900}
+/>
+
+Taking a windowed, zero-padded FFT of the E<sub>z</sub> near field alone along y = +1.22 µm gives an in-cladding main lobe at θ<sub>clad</sub> = **+7.159°**, agreeing with the solver's built-in 2D far-field projection (**+7.123°**) to **0.036°**. Refracting into air with the measured Palik cladding index n<sub>clad</sub> = 1.444002 yields
+
+<p class="eq">θ<sub>air</sub> = arcsin(1.444002 × sin 7.159°) = +10.368°</p>
+
+—just **0.37°** off the **+10.0°** target baked into the starting pitch formula. From two-step slab FDE and duty-cycle weighting through 2D FDTD radiation angle and energy conservation, the entire physical loop closes cleanly.
+
+## Five lessons for follow-on runs and automated EDA workflows
+
+1. **All-green offline unit tests do not mean the solver interface or physics are right**. v4 passed 86/86 offline tests without catching wavelength-for-frequency index queries, substrate-mode hijacking in FDE, or inverted 2D polarization labels. Before launching a full-wave solve, a 10-second live minimal probe printing return shapes, units, property readbacks, and field components beats a hundred mocked tests.
+2. **Use authoritative documentation and live physical probes instead of scripting from memory**. Checking substrate-aware mode selection, 2D monitor geometry rules, structured dataset unpacking, and extending continuous layers into the PML upfront saves rounds of blind troubleshooting.
+3. **Sign off on physical invariants, never on exit code 0**. Zero runtime errors do not prove a valid solve: asserting source E<sub>z</sub> fraction ≥ 99%, checking four-channel energy conservation (99.74%), verifying groove fill with an index monitor (1.4440), and cross-checking a custom angular spectrum against the built-in far-field projection (0.036° difference) kept every silent failure outside the gate.
+4. **Be exact about directory-existence semantics in single-run overwrite guards**. When `OUT.exists()` is the anti-overwrite red line, archiving old outputs must move or remove the empty directory too, and the pre-flight check should test that exact same predicate.
+5. **Keep the "2D baseline first, optimization and 3D second" cadence**. This 20-second 2D diagnostic has nailed down n<sub>eff</sub>, starting pitch, polarization, directionality, and PML clearance; apodizing to match a Gaussian fiber mode, tuning BOX thickness to push directionality higher, or stepping up to a 3D focusing grating all now stand on solid ground.

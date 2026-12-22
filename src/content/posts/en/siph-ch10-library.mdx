@@ -1,0 +1,47 @@
+---
+title: "Chapter 10: A Parameter Table from the Simulation Corner, Not a Foundry PDK"
+description: "Corresponding to Chapter 10 (Design Tools) of Silicon Photonics Design: From Devices to Systems. No process design kit and no layout. Consolidates the verified strip waveguide, rib waveguide, bend, pn rib, grating, germanium, and microring into a single traceable parameter table."
+pubDate: 2026-12-01T12:00:00
+tags: ["PDK", "compact-model", "FDE"]
+category: "siph"
+featured: false
+draft: false
+---
+
+## Mapping to the textbook
+
+This note corresponds to **Chapter 10, Design Tools**, of *Silicon Photonics Design: From Devices to Systems*. The circuit model is in [Chapter 9](/posts/siph-ch9-mzi/). How fabrication variation shifts the resonances in this table is in [Chapter 11](/posts/siph-ch11-variation/).
+
+| Content in Chapter 10 of the textbook | This note |
+| --- | --- |
+| Process design kit, layer stack, design rules | None. There is no foundry PDK and no layout here |
+| Device parameters ready to drop into circuits | Covered. Every row traces back to a verified solve |
+| Mixing n<sub>eff</sub> from different chapters into one library | Not done. Strip and rib waveguides stay on separate rows |
+
+Strip away provenance from a parameter table and a reader can no longer tell whether 2.445 and 2.568 belong to the same waveguide. Every row below states which solve produced it.
+
+## Parameters
+
+All parameters are at 1550 nm unless a row specifies otherwise, using Palik reference data for silicon, silica, and germanium.
+
+| Parameter | Value | Traceable solve |
+| --- | --- | --- |
+| Strip waveguide TE<sub>0</sub>, 500 × 220 nm | n<sub>eff</sub> = 2.445, n<sub>g</sub> = 4.242 | Straight-strip FDE. n<sub>g</sub> from 1545 / 1555 nm |
+| Rib waveguide TE<sub>0</sub>, 500 × 220 nm, 90 nm slab | n<sub>eff</sub> = 2.567622, n<sub>g</sub> = 3.93971 | Chapter 6 undoped rib |
+| 90° bend, TE<sub>0</sub>, R = 5 µm | 0.028 dB | 2.5D-FDTD of a fully etched strip, not this rib |
+| pn rib, 0 V guided-mode loss | 6.84 dB/cm | Full-space overlap. FDE imaginary part 10.01 dB/cm is silicon-only average |
+| Vπ·L | 2.04 V·cm | Real part from piecewise-doped re-solve. Overlap's 2.61 V·cm is a control check only |
+| Grating P<sub>up</sub> / P<sub>in</sub> | 62.1% @ 1550 nm | Chapter 5 2D FDTD. Upward radiation, not fiber overlap |
+| Silicon strip to 1.00 µm germanium, guided-mode total | 0.889 | Abrupt interface, 14 germanium modes |
+| Incident power absorbed by guided modes over 20 µm | 0.56 | Each mode decaying at its own dB/µm |
+| Germanium pin, 0 → −1 V | 0.97 fF/µm | Chapter 7 2D drift-diffusion solve, custom doping |
+| Microring, R = 10 µm, 300 nm gap | \|κ\|<sup>2</sup> = 0.0192, FSR 9.71 nm, Q 3.55×10<sup>4</sup> | Rib open arc. Round-trip loss uses 6.84 dB/cm |
+| Rib sidewall, 500 nm top width, 10° outward tilt | 8.58 nm resonance shift | Chapter 11 FDE, relative to vertical polygon |
+
+## Three easy mistakes when pulling from this table
+
+First, the strip waveguide's n<sub>g</sub> = 4.242 cannot be applied to the rib. The rib's slab pulls part of the field into the 90 nm silicon sheet, raising n<sub>eff</sub> from 2.445 to 2.568 and lowering n<sub>g</sub> to 3.940. Using the wrong group index throws off the entire 9.71 nm free spectral range. The microring row uses the rib's n<sub>g</sub>.
+
+Second, the 0.028 dB 90° bend comes from a 2.5D-FDTD run on a fully etched strip at R = 5 µm. Bend radiation for Chapter 6's R = 10 µm rib ring was not solved separately. You cannot multiply 0.028 dB by four and call it the round-trip bend loss of that rib ring.
+
+Third, the grating's 62.1% is P<sub>up</sub> / P<sub>in</sub>. It does not include fiber mode overlap. If this Chapter 10 library wanted a "laser-to-chip" port, that cell is still empty—as documented in [Chapter 8](/posts/siph-ch8-laser/).

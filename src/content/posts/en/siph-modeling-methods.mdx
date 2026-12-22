@@ -1,0 +1,76 @@
+---
+title: "Silicon photonics modeling: what each of the four solvers is solving"
+description: "A mapping for RF engineers: what FDE, FDTD, EME, and TMM each solve, and which microwave EM or circuit-simulation habits belong to the same family."
+pubDate: 2026-11-17
+tags: ["FDE", "FDTD", "EME", "TMM", "Photonics"]
+category: "siph"
+featured: false
+draft: false
+---
+
+In the previous two notes I stayed on a single silicon strip that is uniform along z. FDE handed back the modes on the cross-section, and I threw out the root stuck against the silica. Next come tapers, couplers, and gratings. Once the cross-section changes along the way, solving a single eigenvalue problem is no longer enough.
+
+This note is only about choosing the method. It introduces no new simulation numbers. The one FDE run already checked is still the same case: 220 nm SOI, 500 nm wide, wavelength 1550 nm.
+
+Start by asking one question: along the direction of propagation, does the structure change, how abruptly does it change, and does any light need to radiate out?
+
+<SolverPick />
+
+## FDE: eigenmodes on a cross-section
+
+In a waveguide uniform along z, the field can be written as a cross-sectional portrait that does not deform, multiplied by a phase:
+
+<p class="eq">E(x, y, z) ∝ e(x, y) · exp[−jβz]</p>
+
+β is the propagation constant. Substitute this into Maxwell's equations and the cross-sectional portrait locks to β. This is an eigenvalue problem. The eigenvalue is the effective index n<sub>eff</sub> = β / k<sub>0</sub>, and the eigenvector is the distribution of the electric and magnetic fields on the xy plane.
+
+FDE is the finite-difference eigenmode method. Mesh the cross-section, turn derivatives into finite differences to form a matrix, and solve for its eigenvalues and eigenvectors. That is what a cross-sectional eigenmode solver does. The question it answers is narrow and essential: on this cross-section, which field shapes can travel without deforming?
+
+It does not answer the S-parameters of a device—the scattering between ports. A uniform straight waveguide has no port-to-port device response to speak of, only propagation constants, group index, mode overlap, and polarization fraction. In the previous two notes, discarding the third root rested directly on its computed n<sub>eff</sub> sitting right against the cladding.
+
+The closest analogue in RF is the first step a 3D finite-element waveguide port performs: solve a 2D eigenmode problem on the port cross-section to get the field shape and propagation constant, then use that mode to excite the 3D structure. When you drop an ideal transmission line into a circuit schematic, you also start from a β or an effective permittivity. The difference is that an optical waveguide rarely carries a clean TEM mode; TE and TM confinement can differ by a wide margin, so this step has to be done properly rather than waving the port away with a scalar n.
+
+A 3D cavity eigenmode solve is not the same thing. That solves for the resonant frequencies of a closed box. FDE solves for the modes that can propagate along a guiding cross-section.
+
+## TMM: multiplying layer matrices together
+
+If a structure can be treated as a stack of uniform thin layers along one direction—each layer contributing only a propagation phase, plus reflection and transmission at each interface—then the response of the whole stack reduces to matrix multiplication. That is the transfer matrix method.
+
+Microwave engineers know this picture well. Cascading sections of transmission line, impedance transformers, or thin films with ABCD or T matrices in a circuit simulator is the same arithmetic. In optics it appears most often in 1D layered structures: anti-reflection coatings, high-reflectivity stacks, Fabry–Pérot cavities, and Bragg gratings reduced first to a 1D index modulation along the propagation axis.
+
+It is fast and clean. The price is strong assumptions. The structure must be laterally uniform, or you must be willing to collapse lateral variations away. Sideways leakage, radiation, and a cross-section that changes shape along the way are all outside its reach. A 500 nm silicon strip is not a 1D film. To discuss it with TMM, you first need an already-reduced effective 1D model—and that model itself usually comes from FDE.
+
+## EME: stitching local modes together
+
+When the cross-section changes along z, but not too wildly, the device can be sliced into many short segments. Inside each segment the cross-section is nearly uniform, so its local eigenmodes form a basis; at the interface between neighboring segments the tangential fields are matched to obtain a segment scattering matrix; and the segments are then cascaded. That is eigenmode expansion, also called bidirectional eigenmode propagation.
+
+The closest RF analogue is mode matching at waveguide discontinuities combined with cascading S-parameter blocks in a circuit simulator. The port basis is no longer a fixed 50 Ω microstrip mode, but the local guided modes of each segment. Matching the interfaces accurately usually requires keeping enough higher-order modes; wherever radiation occurs, radiation modes or PML modes must be included as well. PML modes are the modes of the absorbing boundary that carry radiated power away.
+
+EME fits devices that are long and still look like waveguides once sliced: adiabatic tapers, directional couplers, and multimode interferometers. As the length grows, the cost scales mainly with the number of segments and the number of modes kept per segment, not with a 3D volume mesh. That is its advantage over 3D full-wave methods.
+
+It has boundaries too. When the change is too abrupt, the geometry is irregular, or a large fraction of the power has to radiate into free space, a basis of local guided modes becomes expensive or simply inadequate. A grating coupler bends light out of the chip; that is not EME's comfort zone.
+
+## FDTD: letting Maxwell's equations march forward
+
+Some structures can no longer be sliced into uniform waveguide sections. Gratings, photonic crystals, irregular scatterers, and couplers radiating into air send the field in every direction. Here Maxwell's equations have to be stepped directly on a space-time grid. That is finite-difference time-domain.
+
+Starting from a short pulse, a single run yields a broadband response, which Fourier transforms into frequency-domain S-parameters or field profiles. Radiation does not have to be invited in as explicit radiation modes; the grid and absorbing boundaries carry it away on their own.
+
+The closest RF analogue is 3D time-domain full-wave electromagnetic simulation—not the frequency-domain finite-element (FEM) path most RF engineers reach for first. Frequency-domain FEM solves one frequency at a time, so a broadband response requires sweeping many points. Transient simulation on a circuit schematic, meanwhile, steps lumped or S-parameter networks forward in time; it does not discretize Maxwell's equations on a 3D grid. Do not conflate those two uses of "time domain."
+
+FDTD is general, and it is the most expensive. The computational domain has to enclose both the device and enough space for radiation, and the mesh has to stay fine enough to resolve both the wavelength and the material interfaces. If a problem can be answered cleanly with FDE, TMM, or EME, there is no reason to start with FDTD.
+
+## Side-by-side summary
+
+| Method | What it solves | Closest RF habit | Typical use | What not to ask of it alone |
+| --- | --- | --- | --- | --- |
+| FDE | Guided modes on a uniform cross-section | 2D eigenmode solve on a waveguide port | Straight-waveguide n<sub>eff</sub>, mode profiles, polarization | S-parameters of a z-varying device |
+| TMM | Matrix cascade of 1D layers | Transmission-line ABCD / T-matrix cascade | Thin films, 1D Bragg gratings, simple cavities | 3D devices with lateral structure or appreciable radiation |
+| EME | Local eigenmode expansion and cascade | Mode matching plus S-parameter cascading | Tapers, directional couplers, MMIs | Strong radiation, highly irregular 3D scattering |
+| FDTD | Full-wave Maxwell on a space-time grid | Time-domain full-wave EM, not circuit transient | Gratings, photonic crystals, couplers radiating into air | Long, gradual structures that a modal basis already handles |
+
+The choice comes down to three lines. Cross-section unchanged: start with FDE. Changing along the way, yet still made of waveguide slices: prefer EME; if already reduced to 1D layers, use TMM. Light bending out of the waveguide into free space, or a geometry that no longer looks like a waveguide: use FDTD.
+
+The previous two notes touched only the first row of the table. That 500 nm strip was uniform along z, so FDE was the right tool. As tapers, couplers, and gratings come next, the other three rows will take their turn.
+
+Choosing a solver in silicon photonics begins with how the structure varies along the direction of propagation. That framework comes from chapter 2 of Lukas Chrostowski and Michael Hochberg, *Silicon Photonics Design: From Devices to Systems* (Cambridge University Press, 2015). The book supplies only the framework. The mapping to RF simulation habits here is an editorial classification, with no new simulation numbers added. The already-checked n<sub>eff</sub> values remain in [The third mode a 500 nm strip should not have kept](/posts/soi-strip-fde-third-mode/) and [Why light stays in a waveguide](/posts/why-a-waveguide-holds-light/).

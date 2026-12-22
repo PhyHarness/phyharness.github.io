@@ -5,12 +5,12 @@ import { loadPosts } from '~/lib/posts';
 import type { APIContext } from 'astro';
 
 export async function GET(context: APIContext) {
-  const posts = await loadPosts('zh');
+  const posts = await loadPosts('en');
 
   return rss({
     title: SITE.title,
-    description: ui.zh.metaDescription,
-    site: context.site ?? 'https://example.github.io',
+    description: ui.en.metaDescription,
+    site: context.site ?? 'https://phyharness.github.io',
     items: posts.map((post) => ({
       title: post.data.title,
       description: post.data.description,
@@ -18,6 +18,6 @@ export async function GET(context: APIContext) {
       link: `/posts/${post.id}/`,
       categories: post.data.tags,
     })),
-    customData: `<language>${SITE.locale}</language>`,
+    customData: `<language>en</language>`,
   });
 }
