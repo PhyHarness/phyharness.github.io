@@ -15,51 +15,64 @@ const description = isZh
 const htmlLabs = [
   {
     num: 'L01',
-    section: isZh ? 'HSD · 高速数字' : 'HSD · High-Speed Digital',
-    title: isZh ? '224 Gbps PAM4 时频域联合仿真实验室' : '224 Gbps PAM4 Joint Time–Frequency Lab',
+    section: isZh ? 'HSD · 高速数字（含 2 个联动实验）' : 'HSD · High-Speed Digital (2 Coupled Labs)',
+    title: isZh ? '224G SerDes 物理带宽与 PAM4 联合仿真实验室' : '224G SerDes Bandwidth & PAM4 Joint Lab',
     summary: isZh
-      ? '拖动通道插损、带宽滚降与均衡参数，实时观察 56 GHz 奈奎斯特频率下的 PAM4 四电平眼图张开度与码间串扰。'
-      : 'Sweep channel loss, Nyquist roll-off, and equalization live to see how 56 GHz bandwidth governs 224G PAM4 eye opening and ISI.',
+      ? '同一篇深度专题下的两段递进式交互实验：先用「奈奎斯特第一准则」拖动通道带宽 B 与滚降 α 理解 56 GHz 物理底线，再用「PAM4 时频域联合实验室」扫描 56–224 GHz EM 提取上限，实时对比波形、PSD 功率谱与三眼图。'
+      : 'Two progressive simulators from one deep-dive essay: first sweep channel cutoff B and roll-off α in the Nyquist First Criterion lab to see the 56 GHz Zero-ISI floor, then sweep EM extraction f_max (56–224 GHz) in the PAM4 joint time–frequency & 3-eye lab.',
     postHref: '/posts/why-224g-serdes-bandwidth-is-56ghz/',
-    previewSrc: '/lab/why-224g-serdes-bandwidth-is-56ghz/pam4-joint-lab.html',
-    previewTitle: isZh ? '224 Gbps PAM4 信号时频域联合仿真实验室' : '224 Gbps PAM4 Joint Time–Frequency Lab',
-    previewHeight: 980,
+    previews: [
+      {
+        label: isZh
+          ? '展开实验 1 · 奈奎斯特第一准则（56 GHz 物理带宽与 Zero-ISI 过零）'
+          : 'Expand Lab 1 · Nyquist First Criterion (56 GHz Bandwidth & Zero-ISI)',
+        src: '/lab/why-224g-serdes-bandwidth-is-56ghz/nyquist-criterion.html',
+        title: isZh ? '奈奎斯特第一准则仿真器' : 'Nyquist First Criterion Interactive Simulator',
+        height: 700,
+      },
+      {
+        label: isZh
+          ? '展开实验 2 · 224G PAM4 时频域与三眼图（EM 提取上限 56–224 GHz）'
+          : 'Expand Lab 2 · 224G PAM4 Time–Frequency & 3-Eye (EM f_max Sweep)',
+        src: '/lab/why-224g-serdes-bandwidth-is-56ghz/pam4-joint-lab.html',
+        title: isZh ? '224 Gbps PAM4 信号时频域联合仿真实验室' : '224 Gbps PAM4 Joint Time–Frequency Lab',
+        height: 880,
+      },
+    ],
   },
   {
     num: 'L02',
-    section: isZh ? 'HSD · 高速数字' : 'HSD · High-Speed Digital',
-    title: isZh ? '奈奎斯特第一准则交互仿真器' : 'Nyquist First Criterion Interactive Simulator',
-    summary: isZh
-      ? '直观演示滚降系数、脉冲拖尾过零点与定时抖动灵敏度，理解“为什么 224G SerDes 核心带宽锚定在 56 GHz”。'
-      : 'Explore raised-cosine roll-off, zero-crossing alignment, and timing jitter sensitivity behind the 56 GHz SerDes rule of thumb.',
-    postHref: '/posts/why-224g-serdes-bandwidth-is-56ghz/',
-    previewSrc: '/lab/why-224g-serdes-bandwidth-is-56ghz/nyquist-criterion.html',
-    previewTitle: isZh ? '奈奎斯特第一准则交互仿真器' : 'Nyquist First Criterion Interactive Simulator',
-    previewHeight: 760,
-  },
-  {
-    num: 'L03',
     section: isZh ? 'AI 硬件 · 毫米波雷达' : 'AI Hardware · mmWave Radar',
     title: isZh ? '60 GHz 桌面毫米波健康雷达五大场景演示' : '60 GHz Desktop mmWave Radar Scenarios',
     summary: isZh
       ? '交互切换呼吸心率监测、离座检测、姿态感知等五大物理场景，查看相位微动、信噪比与雷达链路预算。'
       : 'Step through five real edge-sensing scenarios — vital signs, presence, and micro-motion — with phase sensitivity and link margins.',
     postHref: '/posts/desktop-mmwave-health-radar/',
-    previewSrc: '/lab/desktop-mmwave-health-radar/radar-scenarios-demo.html',
-    previewTitle: isZh ? '桌面毫米波健康雷达五大展望场景动态演示' : '60 GHz Desktop mmWave Health Radar Interactive Scenarios',
-    previewHeight: 620,
+    previews: [
+      {
+        label: isZh ? '展开当前页内交互预览' : 'Expand live interactive preview inline',
+        src: '/lab/desktop-mmwave-health-radar/radar-scenarios-demo.html',
+        title: isZh ? '桌面毫米波健康雷达五大展望场景动态演示' : '60 GHz Desktop mmWave Health Radar Interactive Scenarios',
+        height: 600,
+      },
+    ],
   },
   {
-    num: 'L04',
+    num: 'L03',
     section: isZh ? 'AI 工程 · 射频架构' : 'AI Engineering · RF Systems',
     title: isZh ? '高频射频设计 AI 架构对比演示' : 'AI-Assisted RF Design Architecture Visualizer',
     summary: isZh
       ? '可视化对比“纯对话提示词”与“物理约束分层契约 + 确定性求解器”在收敛率、幻觉拦截与成本上的结构性差异。'
       : 'Compare free-form LLM prompting against physics-hardened solver orchestration across convergence rate, hallucination blocking, and cost.',
     postHref: '/posts/llm-rf-design-cost-reduction-architecture/',
-    previewSrc: '/lab/llm-rf-design-cost-reduction-architecture/rf-arch-viz.html',
-    previewTitle: isZh ? '高频射频设计 AI 架构对比演示' : 'AI-Assisted RF Design Architecture Visualizer',
-    previewHeight: 560,
+    previews: [
+      {
+        label: isZh ? '展开当前页内交互预览' : 'Expand live interactive preview inline',
+        src: '/lab/llm-rf-design-cost-reduction-architecture/rf-arch-viz.html',
+        title: isZh ? '高频射频设计 AI 架构对比演示' : 'AI-Assisted RF Design Architecture Visualizer',
+        height: 625,
+      },
+    ],
   },
 ];
 
@@ -162,7 +175,7 @@ const siphWidgets = [
 
   <section class="container">
     <div class="section-label">
-      <span>{isZh ? '四大全功能交互仿真沙盒' : 'Four Full Interactive Sandboxes'}</span>
+      <span>{isZh ? '三大专题交互仿真沙盒' : 'Three Featured Interactive Sandboxes'}</span>
     </div>
     <div class="labs-stack">
       {htmlLabs.map((lab) => (
@@ -183,20 +196,14 @@ const siphWidgets = [
             </div>
           </div>
 
-          {lab.previewSrc && (
+          {lab.previews.map((p) => (
             <details class="lab-drawer">
-              <summary class="lab-drawer__summary">
-                {isZh ? '展开当前页内交互预览' : 'Expand live interactive preview inline'}
-              </summary>
+              <summary class="lab-drawer__summary">{p.label}</summary>
               <div class="lab-drawer__body">
-                <LabFrame
-                  src={lab.previewSrc}
-                  title={lab.previewTitle!}
-                  height={lab.previewHeight}
-                />
+                <LabFrame src={p.src} title={p.title} height={p.height} />
               </div>
             </details>
-          )}
+          ))}
         </article>
       ))}
     </div>
