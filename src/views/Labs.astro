@@ -91,9 +91,9 @@ const siphWidgets = [
     href: '/posts/siph-directional-coupler/',
   },
   {
-    title: isZh ? 'Y 分支 & CPO 共封装光学链路距离对比' : 'Y-Branch & Pluggable-to-CPO Reach Lab',
-    tag: 'MZI · CPO',
-    desc: isZh ? '理解光功率合束损耗以及从可插拔光模块走向 CPO 的物理驱动力。' : 'Explore splitter excess loss and the electrical-vs-optical reach wall driving CPO.',
+    title: isZh ? 'CPO 共封装光学链路距离与插损对比' : 'Pluggable-to-CPO Optical Reach Explorer',
+    tag: 'EOE · CPO',
+    desc: isZh ? '对比铜缆电互联损耗墙，看懂从可插拔光模块演进到 CPO 的物理拐点。' : 'Compare copper reach walls and link loss budgets driving the shift from pluggables to CPO.',
     href: '/posts/from-pluggable-to-cpo/',
   },
 ];
@@ -134,7 +134,15 @@ const siphWidgets = [
             : 'No local solver environment? Run a real PCB return-path electromagnetic comparison (DC vs. 5.5 GHz) directly on GitHub Actions and generate a self-explaining engineering report in two minutes.'}
         </p>
         <div class="spotlight-banner__cmd">
-          <code>git clone https://github.com/Fierceman26/PhyHarness.git</code>
+          <code id="clone-cmd">git clone https://github.com/Fierceman26/PhyHarness.git</code>
+          <button
+            type="button"
+            class="cmd-copy-btn"
+            id="copy-clone-cmd"
+            data-copied={isZh ? '已复制' : 'Copied'}
+          >
+            {isZh ? '复制命令' : 'Copy'}
+          </button>
         </div>
       </div>
       <div class="spotlight-banner__actions">
@@ -221,4 +229,21 @@ const siphWidgets = [
       </a>
     </div>
   </section>
+
+  <script is:inline>
+    (() => {
+      const btn = document.getElementById('copy-clone-cmd');
+      const cmd = document.getElementById('clone-cmd');
+      if (!btn || !cmd) return;
+      btn.addEventListener('click', async () => {
+        const text = cmd.textContent ? cmd.textContent.trim() : '';
+        try {
+          await navigator.clipboard.writeText(text);
+          const prev = btn.textContent;
+          btn.textContent = btn.getAttribute('data-copied') || 'Copied';
+          setTimeout(() => { btn.textContent = prev; }, 1800);
+        } catch (err) { /* ignore */ }
+      });
+    })();
+  </script>
 </BaseLayout>

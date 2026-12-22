@@ -502,11 +502,11 @@ html[lang='zh-CN'] .hero__title {
   font-family: var(--font-serif);
   font-size: var(--fs-display);
   font-weight: 600;
-  line-height: 1.02;
+  line-height: 1.04;
   letter-spacing: -0.025em;
   margin: 1.6rem 0 0;
   font-variation-settings: 'SOFT' 50, 'opsz' 144;
-  max-width: 18ch;
+  max-width: 21ch;
 }
 .hero__title em {
   font-style: italic;
@@ -2304,9 +2304,52 @@ html[lang='zh-CN'] .hero__title {
   flex-shrink: 0;
 }
 
+/* 锚点跳转避开 sticky header */
+#inquiry,
+#comments {
+  scroll-margin-top: 6rem;
+}
+
+.spotlight-banner__cmd {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.cmd-copy-btn {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: var(--bg);
+  color: var(--ink-soft);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 0.46rem 0.75rem;
+  cursor: pointer;
+  transition: border-color 0.18s var(--ease), color 0.18s var(--ease);
+}
+.cmd-copy-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 @media (max-width: 720px) {
+  .site-header__nav a {
+    min-height: 36px;
+    padding: 0.25rem 0.2rem;
+  }
   .site-header__nav a.nav-cta {
-    padding: 0.3rem 0.6rem;
+    min-height: 32px;
+    padding: 0.22rem 0.68rem;
+  }
+  .site-header__nav a.lang-toggle,
+  .theme-toggle {
+    min-width: 36px;
+    min-height: 36px;
+    height: 36px;
   }
   .faq-item__a {
     margin-left: 0;
