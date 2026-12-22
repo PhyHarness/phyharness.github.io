@@ -14,7 +14,12 @@ const GEZHI_KEYWORDS_EN = ['AI Agent', 'Human-AI', 'Engineering', 'First Princip
 const AI_HARDWARE_KEYWORDS_EN = ['mmWave', 'Radar', 'Edge AI', 'Co-design'];
 
 export function categoryView(cat: (typeof CATEGORIES)[number], locale: Locale) {
-  const title = locale === 'en' && cat.slug === 'ai-hardware' ? 'AI Hardware' : cat.title;
+  const title =
+    locale === 'en' && cat.slug === 'ai-hardware'
+      ? 'AI Hardware'
+      : locale === 'en' && cat.slug === 'gezhi'
+        ? 'AI Reflections'
+        : cat.title;
   const keywords =
     locale === 'en' && cat.slug === 'gezhi'
       ? GEZHI_KEYWORDS_EN
@@ -51,7 +56,7 @@ export const ui = {
   zh: {
     htmlLang: 'zh-CN',
     ogLocale: 'zh_CN',
-    metaDescription: '个人技术博客 —— 信号完整性 / 硅光器件与链路 / EDA 自动化与笔记。',
+    metaDescription: '关于电磁、电源、硅光与 AI 硬件确定性仿真验证的工程日志。',
     navAria: '主导航',
     homeAria: '返回首页',
     themeLabel: '切换明暗模式',
@@ -159,7 +164,7 @@ export const ui = {
     htmlLang: 'en',
     ogLocale: 'en_US',
     metaDescription:
-      'A personal journal of signal integrity, silicon photonics, and the details that make EDA work.',
+      'Engineering notes on electromagnetics, power, photonics, and deterministic simulation guardrails for AI hardware.',
     navAria: 'Primary',
     homeAria: 'Back to home',
     themeLabel: 'Toggle color theme',

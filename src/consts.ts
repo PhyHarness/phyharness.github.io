@@ -5,11 +5,11 @@ export const SITE = {
   title: 'PhyHarness.Journal',
   shortTitle: 'PhyHarness.Journal',
   // 副标题用衬线斜体在 hero 区展示
-  tagline: 'Notes on signal integrity, silicon photonics, and the small details that make EDA work.',
+  tagline: 'Engineering notes on electromagnetics, power, photonics, and deterministic simulation guardrails for AI hardware.',
   // 中文副标题，鼠标 hover 显示
-  taglineZh: '关于信号完整性、硅光设计，以及让 EDA 真正跑起来的那些细节。',
-  description: '个人技术博客 —— 信号完整性 / 硅光器件与链路 / EDA 自动化与笔记。',
-  author: 'Fierceman',
+  taglineZh: '关于电磁、电源、硅光与 AI 硬件确定性仿真验证的工程日志。',
+  description: 'Engineering notes on electromagnetics, power, photonics, and deterministic simulation guardrails for AI hardware.',
+  author: 'LM',
   // 对外联系邮箱：专门注册用于公开场合，与个人邮箱隔离。
   // 个人邮箱不出现在站点的任何位置，也不要写进注释或提交信息。
   email: 'fiercemanmax@outlook.com',

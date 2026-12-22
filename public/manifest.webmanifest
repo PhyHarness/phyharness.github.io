@@ -2,7 +2,7 @@
   "id": "/",
   "name": "PhyHarness.Journal",
   "short_name": "PhyHarness.Journal",
-  "description": "Engineering journal on signal integrity, multiphysics simulation, silicon photonics, and open-source EDA automation.",
+  "description": "Engineering notes on electromagnetics, power, photonics, and deterministic simulation guardrails for AI hardware.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",
