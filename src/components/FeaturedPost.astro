@@ -3,7 +3,7 @@ import type { JournalPost } from '~/lib/posts';
 import FormattedDate from './FormattedDate.astro';
 import { findCategory } from '~/consts';
 import { localizePath, useLocale } from '~/i18n/routing';
-import { useUI } from '~/i18n/ui';
+import { categoryView, useUI } from '~/i18n/ui';
 
 interface Props {
   post: JournalPost;
@@ -15,13 +15,14 @@ const t = useUI(locale);
 const { post, readingTime } = Astro.props;
 const href = localizePath(`/posts/${post.id}/`, locale);
 const category = post.data.category ? findCategory(post.data.category) : null;
+const categoryText = category ? categoryView(category, locale) : null;
 ---
 
 <section class="container">
   <article class="featured">
     <div>
       <div class="featured__eyebrow">
-        {t.post.feature} · {category ? category.title : t.post.essay}
+        {t.post.feature} · {categoryText ? categoryText.title : t.post.essay}
       </div>
       <h2 class="featured__title">
         <a href={href}>{post.data.title}</a>
