@@ -47,11 +47,16 @@ if (/<\/iframe/i.test(rawHtml) || /<script\b[^>]*\bsrc\s*=/i.test(rawHtml) || /j
 const labId = `lab-${crypto.createHash('sha1').update(`${src}|${title}|${locale}`).digest('hex').slice(0, 10)}`;
 
 // 注入轻量级高度自适应与主题同步桥（保持 sandbox="allow-scripts" 零同源权限不变）
-const bridgeScript = `<script>(function(){var ID=${JSON.stringify(labId)};var last=0;function measure(){var root=document.querySelector('.widget-container,.wrap,#rf-arch-viz-root')||document.body;if(!root)return 0;var r=root.getBoundingClientRect();var h=Math.ceil(Math.max(root.scrollHeight,r.height+Math.max(0,r.top),document.body?document.body.scrollHeight:0));return h;}function send(force){try{var h=measure();if(h>120&&(force||Math.abs(h-last)>2)){last=h;window.parent.postMessage({type:'phyharness-lab-resize',id:ID,height:h},'*');}}catch(e){}}window.addEventListener('message',function(e){var d=e&&e.data;if(!d)return;if(d.type==='phyharness-lab-ping'&&d.id===ID){send(true);}if(d.type==='phyharness-lab-theme'&&d.theme){try{window.postMessage({type:'set-theme',theme:d.theme},'*');}catch(err){}setTimeout(function(){send(true);},60);}});if(typeof ResizeObserver!=='undefined'){var ro=new ResizeObserver(function(){send(false);});window.addEventListener('DOMContentLoaded',function(){var target=document.querySelector('.widget-container,.wrap,#rf-arch-viz-root')||document.body;if(target)ro.observe(target);send(true);});}window.addEventListener('load',function(){send(true);setTimeout(function(){send(true);},200);setTimeout(function(){send(true);},600);});window.addEventListener('resize',function(){setTimeout(function(){send(true);},80);});if(document.readyState!=='loading'){setTimeout(function(){send(true);},50);}})();</script>`;
+// 同时覆盖 html,body { height:auto } 防止 height:100% 导致 iframe 高度越撑越高、底部留大块空白。
+const bridgeStyle = `<style id="phyharness-lab-fit">html,body{height:auto!important;min-height:0!important;overflow-y:hidden!important;}</style>`;
+const bridgeScript = `<script>(function(){var ID=${JSON.stringify(labId)};var last=0;function measure(){var root=document.querySelector('.widget-container,.wrap,#rf-arch-viz-root');if(root){var r=root.getBoundingClientRect();return Math.ceil(Math.max(root.scrollHeight,r.height)+Math.max(0,r.top));}var b=document.body;if(!b)return 0;var maxB=0;var ch=b.children;for(var i=0;i<ch.length;i++){var cr=ch[i].getBoundingClientRect();if(cr.bottom>maxB)maxB=cr.bottom;}return Math.ceil(Math.max(maxB,b.offsetHeight));}function send(force){try{var h=measure();if(h>120&&(force||Math.abs(h-last)>2)){last=h;window.parent.postMessage({type:'phyharness-lab-resize',id:ID,height:h},'*');}}catch(e){}}window.addEventListener('message',function(e){var d=e&&e.data;if(!d)return;if(d.type==='phyharness-lab-ping'&&d.id===ID){send(true);}if(d.type==='phyharness-lab-theme'&&d.theme){try{window.postMessage({type:'set-theme',theme:d.theme},'*');}catch(err){}setTimeout(function(){send(true);},60);}});if(typeof ResizeObserver!=='undefined'){var ro=new ResizeObserver(function(){send(false);});window.addEventListener('DOMContentLoaded',function(){var target=document.querySelector('.widget-container,.wrap,#rf-arch-viz-root')||document.body;if(target)ro.observe(target);send(true);});}window.addEventListener('load',function(){send(true);setTimeout(function(){send(true);},180);setTimeout(function(){send(true);},500);});window.addEventListener('resize',function(){setTimeout(function(){send(true);},80);});if(document.readyState!=='loading'){setTimeout(function(){send(true);},50);}})();</script>`;
 
-const html = /<\/body>/i.test(rawHtml)
-  ? rawHtml.replace(/<\/body>/i, `${bridgeScript}\n</body>`)
-  : `${rawHtml}\n${bridgeScript}`;
+let html = /<\/head>/i.test(rawHtml)
+  ? rawHtml.replace(/<\/head>/i, `${bridgeStyle}\n</head>`)
+  : `${bridgeStyle}\n${rawHtml}`;
+html = /<\/body>/i.test(html)
+  ? html.replace(/<\/body>/i, `${bridgeScript}\n</body>`)
+  : `${html}\n${bridgeScript}`;
 
 const badge = isZh ? '交互物理实验室' : 'Interactive Lab';
 const hint = isZh ? '可直接拖动参数或点击切换实时演算' : 'Drag controls or switch tabs to interact live';
@@ -135,7 +140,7 @@ const closeLabel = isZh ? '退出放大' : 'Close';
       const wrap = iframe.closest('.lab-wrap');
       if (wrap && wrap.classList.contains('is-expanded')) return;
 
-      const clamped = Math.max(240, Math.min(2600, Math.ceil(h) + 12));
+      const clamped = Math.max(240, Math.min(2600, Math.ceil(h) + 2));
       iframe.style.height = `${clamped}px`;
       iframe.setAttribute('height', String(clamped));
     });
